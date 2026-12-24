@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """捣蛋鬼测试台 · 自测（124 条断言，回归用）
 用法：  python tests/run_selftest.py
-流程：  读《捣蛋鬼_小镇交互测试台.html》→ 注入断言与页面报错收集 → 写同目录 _selftest_tmp.html（保证相对资源能加载）
+流程：  读《捣蛋鬼_小镇交互测试台.html》→ 注入断言与页面报错收集 → 写同目录（00_演示/）_selftest_tmp.html（保证相对资源能加载）
         → 用本机 Edge / Chrome 无头 --dump-dom 跑 → 解析 #selftest-result → 打印 FAIL 与统计 → 通过后删除临时页
 退出码：0 全通过；1 有 FAIL / 异常 / 页面报错；2 找不到浏览器或没拿到结果
 可选：  环境变量 BROWSER=浏览器可执行文件路径
@@ -18,8 +18,9 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-SRC = os.path.join(ROOT, "捣蛋鬼_小镇交互测试台.html")
-DST = os.path.join(ROOT, "_selftest_tmp.html")
+DEMO_DIR = os.path.join(ROOT, "00_演示")
+SRC = os.path.join(DEMO_DIR, "捣蛋鬼_小镇交互测试台.html")
+DST = os.path.join(DEMO_DIR, "_selftest_tmp.html")
 
 s = io.open(SRC, encoding="utf-8").read()
 head_inject = '<script>window.__errs=[];window.addEventListener("error",function(e){window.__errs.push(String(e.message)+" @"+e.lineno);});</script>'

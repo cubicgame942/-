@@ -3,10 +3,10 @@
   "spec": "捣蛋鬼 v5 口径摘要（机器可读）",
   "updated": "2026-12-24",
   "authority": {
-    "runtime_truth": "捣蛋鬼_小镇交互测试台.html（JS 常量 + window.__demo）",
-    "human_doc": "docs/设定总纲_v5.md",
-    "this_file": "docs/rolepack_v5_spec.json",
-    "params_xlsx": "捣蛋鬼角色包_v5_参数化设定表.xlsx",
+    "runtime_truth": "00_演示/捣蛋鬼_小镇交互测试台.html（JS 常量 + window.__demo）",
+    "human_doc": "01_设定与参数/docs/设定总纲_v5.md",
+    "this_file": "01_设定与参数/docs/rolepack_v5_spec.json",
+    "params_xlsx": "01_设定与参数/捣蛋鬼角色包_v5_参数化设定表.xlsx",
     "note": "冲突时以 runtime_truth 为准；本文件与 xlsx 未同步处见 known_lag"
   },
   "manifest": {
@@ -221,7 +221,7 @@
   ],
   "animation": {
     "sheet_format": "4×4 帧，每帧 480×480，16 帧循环；显示 120×120",
-    "sheets_dir": "捣蛋鬼_循环动画/sheets/<key>_sheet.png",
+    "sheets_dir": "00_演示/捣蛋鬼_循环动画/sheets/<key>_sheet.png",
     "fps_default": 12,
     "sets": {
       "lollipop": "舔棒棒糖·滑行（待机）",
@@ -324,7 +324,7 @@
     "P79": ["每周飞行次数上限", 4, "次"],
     "P80": ["飞行时被追相对速度", -33.75, "px/s", "=P76-P74"]
   },
-  "tests": { "cmd": "python tests/run_selftest.py", "expected": "124 PASS / 0 FAIL / PAGE_ERRORS: none" },
+  "tests": { "cmd": "python 02_测试/run_selftest.py", "expected": "124 PASS / 0 FAIL / PAGE_ERRORS: none" },
   "open_questions": {
     "Q01": "产出物与 R008 音乐剧演员重合（糖果/礼炮/圣诞树/礼盒）：归谁产出或共用好感口径？",
     "Q02": "居民自动拾取未接：表里写拾取 +1 / 收礼 +2，现有实现为玩家代领",

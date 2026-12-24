@@ -1,0 +1,1439 @@
+{
+  "schema": "rolepack/1.0",
+  "manifest": {
+    "id": "TM-001",
+    "alias": "BUG-001",
+    "row": "R007",
+    "role": "Troublemaker",
+    "name": "捣蛋鬼",
+    "group": "student-A",
+    "interface": "action-card-v1",
+    "version": "v5",
+    "identity": "活体 BUG：没有家、不睡觉、不打工、不吃喝、不借住；随机出现 / 随机消失",
+    "cost": {
+      "input_materials": 0,
+      "money": 0,
+      "sell_price": 0,
+      "food_per_day": 0
+    },
+    "skills": "全部为特殊技能（整蛊向），无常规生产技能",
+    "targets": "不限于玩家；9 位居民 + 执法者",
+    "npc_policy": "居民 / 执法者只被动困扰、吐槽、投诉、报警；绝不结伙、绝不反击、绝不主动追打"
+  },
+  "interface_spec": [
+    "identity",
+    "state",
+    "input",
+    "action",
+    "output",
+    "time",
+    "limits",
+    "presentation"
+  ],
+  "resource_catalog": [
+    {
+      "id": "troublemaker.candy",
+      "name": "糖果",
+      "unit": "颗",
+      "type": "produce",
+      "init": 0,
+      "decimal": 0,
+      "note": "撒糖 22 颗/次 × 3 次/日；同停留点非执法者居民各 +1 好感"
+    },
+    {
+      "id": "troublemaker.gift",
+      "name": "物资礼包",
+      "unit": "个",
+      "type": "produce",
+      "init": 0,
+      "decimal": 0,
+      "note": "1 个/次 × 2 次/日；同屏上限 8；1/6 空礼盒（拾到 −3）否则 +2"
+    },
+    {
+      "id": "troublemaker.empty_box",
+      "name": "空礼盒",
+      "unit": "个",
+      "type": "produce",
+      "init": 0,
+      "decimal": 0,
+      "note": "礼包 1/6 概率开出；无益"
+    },
+    {
+      "id": "troublemaker.xmas_tree",
+      "name": "圣诞树",
+      "unit": "棵",
+      "type": "produce",
+      "init": 0,
+      "decimal": 0,
+      "note": "1 棵/日；同屏上限 5；存 5 日；同停留点居民各 +1 好感"
+    },
+    {
+      "id": "troublemaker.confetti",
+      "name": "彩纸 / 礼花",
+      "unit": "次",
+      "type": "fx",
+      "init": 0,
+      "decimal": 0,
+      "note": "2 次/日；纯表现，不改数值"
+    },
+    {
+      "id": "troublemaker.pumpkin",
+      "name": "笑脸南瓜",
+      "unit": "个",
+      "type": "produce",
+      "init": 0,
+      "decimal": 0,
+      "note": "仅万圣节开放；v5 当前不产出"
+    }
+  ],
+  "status": {
+    "pos": [
+      440,
+      138
+    ],
+    "spot": "gate",
+    "mode": "walk",
+    "anim": "lollipop",
+    "current_task": "idle",
+    "jailed": false,
+    "jail_steps_left": 0,
+    "jailbreak_at_remaining_le": 2,
+    "fly_used_week": 0,
+    "fly_weekly_max": 4,
+    "fly_cd_steps": 0,
+    "arrest_cd_steps": 0,
+    "burst_cd_steps": 0,
+    "daily": {
+      "candy": 0,
+      "gift": 0,
+      "xmas": 0,
+      "confetti": 0,
+      "pumpkin": 0
+    },
+    "daily_max": {
+      "candy": 3,
+      "gift": 2,
+      "xmas": 1,
+      "confetti": 2,
+      "pumpkin": 0
+    },
+    "on_map": {
+      "gifts": 0,
+      "gifts_max": 8,
+      "xmas_trees": 0,
+      "xmas_trees_max": 5
+    },
+    "note": "初始在北出口（gate）；没有家、不睡觉、不打工、不吃喝、不借住。pos 为世界坐标（1 格 = 120px，世界 3840×2160），demo 仅显示前 960×540 区域。"
+  },
+  "player_status": {},
+  "community": {},
+  "time": {
+    "day": 1,
+    "hour": 9,
+    "step_hours": 1,
+    "steps_per_day": 24,
+    "days_per_week": 7,
+    "steps_per_week": 168,
+    "daily_reset_at": "00:00",
+    "weekly_reset": "每 7 日 00:00 清 fly_used_week 与每日次数；fly_cd_steps 不清零",
+    "order": [
+      "step++；好感 < 60 的居民 +1（封顶 60）",
+      "trickCd / record / stagnate / burstCd / arrestCd / flyCd 各 −1",
+      "整点 0 点：重置每日次数与同屏礼包；每 7 日 0 点：清 fly_used_week",
+      "jail_steps_left > 0 → −1；剩 ≤ 2 立刻逃狱",
+      "报警 S1 → 下一步派执法者；S5 → 下一步 resolveChase()",
+      "镇民漫游（roamTick）",
+      "渲染与日志"
+    ]
+  },
+  "sample_action_card": {
+    "identity": {
+      "id": "TM-001",
+      "role": "Troublemaker",
+      "group": "student-A"
+    },
+    "state": {
+      "pos": [
+        722,
+        428
+      ],
+      "spot": "grocer",
+      "mode": "walk",
+      "current_task": "candy",
+      "fly_used_week": 0,
+      "fly_cd_steps": 0,
+      "jail_steps_left": 0
+    },
+    "input": [],
+    "action": {
+      "type": "skill",
+      "name": "candy",
+      "target": "S3-02",
+      "qty": 1
+    },
+    "output": [
+      {
+        "target": "troublemaker.candy",
+        "delta": 22
+      },
+      {
+        "target": "community.event",
+        "event": "candy_spawn",
+        "spot": "grocer",
+        "count": 22
+      }
+    ],
+    "time": {
+      "duration_steps": 1,
+      "effective_at": "T1"
+    },
+    "limits": {
+      "cooldown": 0,
+      "daily_max": 3,
+      "require": "同停留点有非执法者居民；当日次数 < 3"
+    },
+    "presentation": {
+      "anim": "trick_or_treat",
+      "fx": "candyShower 22 颗",
+      "icon": "撒糖",
+      "log": "撒糖 22 颗：杂货铺铺主 好感 +1（同停留点非执法者居民各 +1）"
+    }
+  },
+  "extra_sample_action_cards": {
+    "move_fly": {
+      "identity": {
+        "id": "TM-001",
+        "role": "Troublemaker",
+        "group": "student-A"
+      },
+      "state": {
+        "pos": [
+          722,
+          428
+        ],
+        "spot": "grocer",
+        "mode": "walk",
+        "current_task": "move",
+        "fly_used_week": 0,
+        "fly_cd_steps": 0,
+        "jail_steps_left": 0
+      },
+      "input": [],
+      "action": {
+        "type": "move",
+        "target_spot": "library",
+        "distance_px": 712
+      },
+      "output": [
+        {
+          "target": "troublemaker.pos",
+          "delta": [
+            350,
+            138
+          ]
+        },
+        {
+          "target": "troublemaker.spot",
+          "delta": "library"
+        }
+      ],
+      "time": {
+        "duration_steps": 1,
+        "effective_at": "T1"
+      },
+      "limits": {
+        "cooldown": 0,
+        "fly_min_distance_px": 430,
+        "fly_weekly_max": 4,
+        "fly_cooldown_steps": 42,
+        "require": "未关押、未被追；距离 > 430px 且飞行额度/冷却允许才用热气球，否则沿路网普通行走"
+      },
+      "presentation": {
+        "anim": "balloon",
+        "fx": "jetBurst + jetTrail",
+        "icon": "热气球飞行",
+        "log": "热气球飞行 → 图书馆（普通行走 712px > 430px，起飞；本周 1/4）"
+      }
+    },
+    "trick": {
+      "identity": {
+        "id": "TM-001",
+        "role": "Troublemaker",
+        "group": "student-A"
+      },
+      "state": {
+        "pos": [
+          722,
+          428
+        ],
+        "spot": "grocer",
+        "mode": "walk",
+        "current_task": "trick",
+        "fly_used_week": 0,
+        "fly_cd_steps": 0,
+        "jail_steps_left": 0
+      },
+      "input": [],
+      "action": {
+        "type": "interact",
+        "name": "trick",
+        "target": "S3-02",
+        "qty": 1
+      },
+      "output": [
+        {
+          "target": "community.event",
+          "event": "trick_settled",
+          "npc": "S3-02",
+          "spot": "grocer"
+        }
+      ],
+      "time": {
+        "duration_steps": 1,
+        "effective_at": "T1"
+      },
+      "limits": {
+        "cooldown": 24,
+        "require": "同停留点 1 格内；目标 trickCd == 0；未关押未被追"
+      },
+      "presentation": {
+        "anim": "donut",
+        "fx": "comicHit",
+        "icon": "专属恶作剧",
+        "log": "对 杂货铺铺主 恶作剧：好感 -24，trickCd=24，记被折腾 10 步"
+      }
+    },
+    "party": {
+      "identity": {
+        "id": "TM-001",
+        "role": "Troublemaker",
+        "group": "student-A"
+      },
+      "state": {
+        "pos": [
+          722,
+          428
+        ],
+        "spot": "grocer",
+        "mode": "walk",
+        "current_task": "party",
+        "fly_used_week": 0,
+        "fly_cd_steps": 0,
+        "jail_steps_left": 0
+      },
+      "input": [],
+      "action": {
+        "type": "interact",
+        "name": "party",
+        "target": "S3-02",
+        "qty": 1
+      },
+      "output": [
+        {
+          "target": "community.event",
+          "event": "party_settled",
+          "npc": "S3-02",
+          "spot": "grocer"
+        }
+      ],
+      "time": {
+        "duration_steps": 1,
+        "effective_at": "T1"
+      },
+      "limits": {
+        "cooldown": 0,
+        "require": "同停留点；房主好感 ≥60 接受 +3 / 21–59 打扰 −4 记 10 步 / ≤20 视同被整蛊并报警"
+      },
+      "presentation": {
+        "anim": "balloon",
+        "fx": "party",
+        "icon": "入侵开派对",
+        "log": "入侵 杂货铺铺主 家开派对（房主好感 72 ≥ 60：接受 +3）"
+      }
+    }
+  },
+  "interaction_hooks": {
+    "accepts": [
+      "interact",
+      "event",
+      "player_stop"
+    ],
+    "emits": [
+      "interact",
+      "event",
+      "skill"
+    ],
+    "rule": "只提交行动单，不直接修改其他角色或公共库存；由老师网页 / 队友 demo 的模拟引擎统一校验结算。居民与执法者只被动困扰、吐槽、投诉、报警，绝不结伙、绝不反击、绝不主动追打。",
+    "npc_policy": "居民 / 执法者只被动困扰、吐槽、投诉、报警；绝不结伙、绝不反击、绝不主动追打",
+    "targets": "不限于玩家；9 位居民（S3-01–S3-09）+ 执法者（S3-01）+ 流动邮差（S3-10）"
+  },
+  "attachments": {
+    "runtime_demo": "00_演示/捣蛋鬼_小镇交互测试台.html",
+    "animation_dir": "00_演示/捣蛋鬼_循环动画/",
+    "human_doc": "01_设定与参数/docs/设定总纲_v5.md",
+    "spec_json": "01_设定与参数/docs/rolepack_v5_spec.json",
+    "param_xlsx": "01_设定与参数/捣蛋鬼角色包_v5_参数化设定表.xlsx",
+    "interface_doc": "01_设定与参数/对接参考/角色包上传与互动接口说明.md"
+  },
+  "v5_spec": {
+    "schema": "rolepack/1.0",
+    "spec": "捣蛋鬼 v5 口径摘要（机器可读）",
+    "updated": "2026-12-24",
+    "authority": {
+      "runtime_truth": "00_演示/捣蛋鬼_小镇交互测试台.html（JS 常量 + window.__demo）",
+      "human_doc": "01_设定与参数/docs/设定总纲_v5.md",
+      "this_file": "01_设定与参数/docs/rolepack_v5_spec.json",
+      "params_xlsx": "01_设定与参数/捣蛋鬼角色包_v5_参数化设定表.xlsx",
+      "note": "冲突时以 runtime_truth 为准；本文件与 xlsx 未同步处见 known_lag"
+    },
+    "manifest": {
+      "id": "TM-001",
+      "alias": "BUG-001",
+      "row": "R007",
+      "role": "Troublemaker",
+      "name": "捣蛋鬼",
+      "group": "student-A",
+      "interface": "action-card-v1",
+      "version": "v5",
+      "identity": "活体 BUG：没有家、不睡觉、不打工、不吃喝、不借住；随机出现 / 随机消失",
+      "cost": {
+        "input_materials": 0,
+        "money": 0,
+        "sell_price": 0,
+        "food_per_day": 0
+      },
+      "skills": "全部为特殊技能（整蛊向），无常规生产技能",
+      "targets": "不限于玩家；9 位居民 + 执法者",
+      "npc_policy": "居民 / 执法者只被动困扰、吐槽、投诉、报警；绝不结伙、绝不反击、绝不主动追打"
+    },
+    "hard_constraints": [
+      "没有家 / 不睡觉 / 不打工 / 不吃喝 / 不借住（无住宿、体力、饥饿、工资）",
+      "所有效果走 8 字段行动单，由引擎校验结算；不直接改写其他角色状态或公共库存",
+      "产出凭空生成：不占公共库存、不占居民原料、不写永久建筑",
+      "居民只被动，不结伙不反击；执法者只按 S1–S9 抓人",
+      "测试台只读全自动：无按钮无快捷键，约 2.3 秒 / 步",
+      "热气球 = 飞行绑定载具（唯一飞行方式）；每周 4 次、每次后冷却 42 步",
+      "不删存档、不改老师统一引擎核心"
+    ],
+    "time": {
+      "step_hours": 1,
+      "steps_per_day": 24,
+      "days_per_week": 7,
+      "steps_per_week": 168,
+      "demo_start": "D1 09:00",
+      "hour_of_step": "(9 + step) % 24",
+      "demo_interval_ms": 2300,
+      "tick_order": [
+        "step++ ; 好感 < 60 的居民 +1（封顶 60）",
+        "trickCd / record / stagnate / burstCd / arrestCd / flyCd 各 −1",
+        "hourOf == 0 → 重置撒糖/礼包/圣诞树当日次数与同屏礼包；day % 7 == 0 → 热气球周额度清零（冷却不清零）",
+        "jail > 0 → jail−−，剩 ≤ 2 立刻逃狱",
+        "报警：S1 → 下一步 dispatchOfficer()；S5 → 下一步 resolveChase()",
+        "roamTick() 镇民漫游",
+        "render() 渲染 + 日志"
+      ],
+      "daily_reset_at": "00:00",
+      "weekly_reset": "每 7 日的 00:00 清空 flyUsed；flyCd 不清零"
+    },
+    "action_card_fields": [
+      "identity",
+      "state",
+      "input",
+      "action",
+      "output",
+      "time",
+      "limits",
+      "presentation"
+    ],
+    "town": {
+      "name": "枫糖镇",
+      "cell_px": 120,
+      "world_px": [
+        3840,
+        2160
+      ],
+      "svg_viewbox": [
+        960,
+        540
+      ],
+      "interact_cells": 1,
+      "spawn": "gate",
+      "gate": {
+        "x": 440,
+        "y": 138,
+        "name": "镇口（牌坊）"
+      },
+      "spots": [
+        {
+          "id": "police",
+          "name": "警署门口",
+          "x": 824,
+          "y": 282,
+          "home_of": "officer"
+        },
+        {
+          "id": "grocer",
+          "name": "杂货铺门口",
+          "x": 722,
+          "y": 428,
+          "home_of": "grocer"
+        },
+        {
+          "id": "repair",
+          "name": "修理铺门口",
+          "x": 170,
+          "y": 138,
+          "home_of": "repair"
+        },
+        {
+          "id": "shepherd",
+          "name": "羊圈门口",
+          "x": 158,
+          "y": 428,
+          "home_of": "shepherd"
+        },
+        {
+          "id": "library",
+          "name": "图书馆门口",
+          "x": 350,
+          "y": 138,
+          "home_of": "pope"
+        },
+        {
+          "id": "planning",
+          "name": "规划室门口",
+          "x": 530,
+          "y": 138,
+          "home_of": "planning"
+        },
+        {
+          "id": "logistics",
+          "name": "物流站门口",
+          "x": 716,
+          "y": 138,
+          "home_of": "logistics"
+        },
+        {
+          "id": "stage",
+          "name": "酒馆舞台门口",
+          "x": 535,
+          "y": 428,
+          "home_of": "stage"
+        },
+        {
+          "id": "visitor",
+          "name": "游客中心门口",
+          "x": 345,
+          "y": 428,
+          "home_of": "visitor"
+        },
+        {
+          "id": "plaza",
+          "name": "中央广场口",
+          "x": 480,
+          "y": 138,
+          "home_of": "postman"
+        },
+        {
+          "id": "garden",
+          "name": "菜园口",
+          "x": 262,
+          "y": 138
+        },
+        {
+          "id": "market",
+          "name": "河畔集市口",
+          "x": 440,
+          "y": 428
+        },
+        {
+          "id": "pond",
+          "name": "池塘口",
+          "x": 300,
+          "y": 428
+        }
+      ],
+      "roads": [
+        "北街",
+        "东街",
+        "南街",
+        "西街",
+        "中央巷",
+        "警署路",
+        "北出口路",
+        "南出口路"
+      ],
+      "road_layout": {
+        "北街": "y=138, x 122→766（修理铺→菜园口→中央巷口→图书馆→镇口→广场口→规划室→物流站）",
+        "东街": "x=766→792 圆角，y 164→402（连北街南街，经过警署路口 792,282）",
+        "警署路": "(792,282)→(824,282)",
+        "南街": "y=428, x 766→122（杂货铺→酒馆舞台→河畔集市→游客中心→池塘口→羊圈）",
+        "西街": "x=96, y 402→164",
+        "中央巷": "(300,138)→(300,428) 跨中央石桥",
+        "北出口路": "(440,138)→(440,44)",
+        "南出口路": "(440,428)→(440,520)"
+      },
+      "roam": {
+        "when": "仅 S.auto（全自动）",
+        "who": "除当前目标 S.targetId 外的全部居民",
+        "rule": "dwell（1–2 步）归零后，从 13 个停留点随机挑一个 ≠ 当前、≠ police，沿路网走过去；新点再设 dwell 1–2 步"
+      }
+    },
+    "movement": {
+      "walk": {
+        "speed_px_s": 170,
+        "path": "沿 8 条路网（Dijkstra）",
+        "anim": "skate_party"
+      },
+      "fly": {
+        "vehicle": "热气球（飞行绑定载具）",
+        "min_walk_distance_px": 430,
+        "speed_px_s": 229.5,
+        "speed_mul": 1.35,
+        "burst_seconds": 3,
+        "cooldown_steps_after": 42,
+        "weekly_max": 4,
+        "weekly_reset": "每 7 日 00:00 清额度，冷却不清零",
+        "path": "两点直飞",
+        "anim": "balloon",
+        "when_blocked": "自动改沿路网普通行走，日志写冷却剩 N 步 / 已用完 4/4"
+      }
+    },
+    "affinity": {
+      "model": "单值好感度（困扰已并入）",
+      "range": [
+        0,
+        100
+      ],
+      "initial": 60,
+      "natural_regen_per_step": 1,
+      "natural_regen_cap": 60,
+      "tiers": [
+        {
+          "min": 80,
+          "max": 100,
+          "name": "亲近",
+          "key": "close"
+        },
+        {
+          "min": 60,
+          "max": 79,
+          "name": "友好",
+          "key": "friendly"
+        },
+        {
+          "min": 41,
+          "max": 59,
+          "name": "中立",
+          "key": "neutral"
+        },
+        {
+          "min": 21,
+          "max": 40,
+          "name": "冷淡 · 投诉",
+          "key": "cold"
+        },
+        {
+          "min": 0,
+          "max": 20,
+          "name": "敌视 · 报警",
+          "key": "hostile"
+        }
+      ],
+      "deltas": {
+        "trick_exclusive": -24,
+        "pass_by": -5,
+        "soothe": 8,
+        "calm": 3,
+        "party_accepted_ge_60": 3,
+        "party_bother_21_59": -4,
+        "party_hostile_le_20": 0,
+        "candy_pickup": 1,
+        "gift_good": 2,
+        "gift_empty_box": -3,
+        "xmas_tree": 1,
+        "firework": 1,
+        "confetti": 0,
+        "pumpkin_halloween_only": 1
+      },
+      "flags_on_npc": {
+        "trickCd_steps": 24,
+        "record_steps": 10,
+        "stagnate_steps_on_cross_into_le_20": 2
+      }
+    },
+    "actions": {
+      "move": {
+        "name": "路过扰动",
+        "requires": [
+          "未关押",
+          "未被追"
+        ],
+        "effect": "前往目标停留点；好感 −5（不记记录、不报警）；原地不动算绕一圈仍 −5",
+        "anim": [
+          "skate_party",
+          "balloon"
+        ]
+      },
+      "trick": {
+        "name": "专属恶作剧",
+        "requires": [
+          "同停留点 1 格内",
+          "该居民 trickCd == 0",
+          "未关押未被追"
+        ],
+        "effect": "好感 −24；trickCd=24；record=10；跨入 ≤20 → stagnate=2；本来已 ≤20 → S1 报警",
+        "anim": "donut"
+      },
+      "party": {
+        "name": "入侵开派对",
+        "requires": [
+          "同停留点",
+          "未关押未被追"
+        ],
+        "effect": "≥60 → +3；21–59 → −4 + record 10；≤20 → 0 且触发报警",
+        "anim": "balloon"
+      },
+      "candy": {
+        "name": "撒糖",
+        "requires": [
+          "同停留点有居民",
+          "当日次数 < 3"
+        ],
+        "effect": "同停留点非执法者居民各 +1；22 颗糖",
+        "anim": "trick_or_treat"
+      },
+      "gift": {
+        "name": "礼包空投",
+        "requires": [
+          "同停留点有居民",
+          "当日次数 < 2"
+        ],
+        "effect": "同屏 ≤8；1/6 空盒 −3，否则 +2",
+        "anim": "unicycle"
+      },
+      "xmas": {
+        "name": "安放圣诞树",
+        "requires": [
+          "同停留点有居民",
+          "当日次数 < 1"
+        ],
+        "effect": "同停留点居民各 +1；树上限 5、存 5 日",
+        "anim": "halloween_skate"
+      },
+      "soothe": {
+        "name": "帮它收拾（玩家/邻居化解）",
+        "requires": [
+          "该居民 record > 0"
+        ],
+        "effect": "好感 +8；清 record"
+      },
+      "calm": {
+        "name": "口头劝和（玩家/邻居化解）",
+        "requires": [],
+        "effect": "好感 +3"
+      }
+    },
+    "items": {
+      "candy": {
+        "per_use": 22,
+        "per_day": 3,
+        "ground_seconds": 6
+      },
+      "gift": {
+        "per_use": 1,
+        "per_day": 2,
+        "on_map_max": 8,
+        "ground_seconds": 32,
+        "opens_into": {
+          "candy": 10,
+          "surprises": 6,
+          "each_prob": 0.1667
+        }
+      },
+      "xmas_tree": {
+        "per_day": 1,
+        "on_map_max": 5,
+        "lifespan_days": 5
+      },
+      "firework_confetti": {
+        "per_day": 2,
+        "ground_seconds": 6
+      },
+      "pumpkin": {
+        "per_use": 3,
+        "per_day": 1,
+        "halloween_only": true
+      }
+    },
+    "chase": {
+      "trigger": "好感 0–20 且在 1 格内被整蛊（专属恶作剧，或 ≤20 时被开派对），且 arrestCd == 0",
+      "if_arrest_cd_gt_0": "报警不受理，仅发 🚨 气泡",
+      "receive_within_steps": 1,
+      "speeds_px_s": {
+        "officer_walk": 150,
+        "vehicle_mul": 1.3,
+        "vehicle": 195,
+        "lock_sprint_mul": 1.35,
+        "lock_sprint": 263.25
+      },
+      "search_range_cells": 2,
+      "search_range_px": 240,
+      "grab_radius_cells": 0.5,
+      "grab_radius_px": 60,
+      "unlock_threshold_px": 180,
+      "initial_lock_distance_px": 180,
+      "pursuit_seconds_per_step": 60,
+      "timeout_steps": 8,
+      "jail_steps": 4,
+      "jailbreak_at_remaining_le": 2,
+      "arrest_cooldown_steps": 18,
+      "burst_cooldown_steps": 3,
+      "escape_modes": [
+        {
+          "key": "normal",
+          "name": "常规移动 170 px/s",
+          "speed_px_s": 170,
+          "burst_s": null,
+          "rel_px_s": -93.25,
+          "gap_px": null,
+          "result": "必抓",
+          "note": "整步 −93.25 px/s，约 2 秒追到 60px 内"
+        },
+        {
+          "key": "spiral",
+          "name": "螺旋冲刺 ×2.4 · 2.4 秒",
+          "speed_px_s": 408,
+          "burst_s": 2.4,
+          "rel_px_s": 144.75,
+          "gap_px": 347.4,
+          "result": "可脱锁",
+          "anim": "halloween_skate"
+        },
+        {
+          "key": "takeoff",
+          "name": "热气球飞行 ×1.35 · 3 秒",
+          "speed_px_s": 229.5,
+          "burst_s": 3,
+          "rel_px_s": -33.75,
+          "gap_px": -101.25,
+          "result": "必抓",
+          "anim": "balloon"
+        },
+        {
+          "key": "jet",
+          "name": "喷气背包 ×1.55 · 4 秒",
+          "speed_px_s": 263.5,
+          "burst_s": 4,
+          "rel_px_s": 0.25,
+          "gap_px": 1,
+          "result": "必抓",
+          "anim": "jetpack"
+        },
+        {
+          "key": "fly",
+          "name": "高速乱飞 ×2.6 · 3 秒",
+          "speed_px_s": 442,
+          "burst_s": 3,
+          "rel_px_s": 178.75,
+          "gap_px": 536.25,
+          "result": "可脱锁",
+          "anim": "jetpack"
+        }
+      ],
+      "escape_rule": "爆发窗口内累计拉开 > 180px → S7 强制脱离；否则贴脸 60px → S6 抓捕；burstCd > 0 时只能 normal",
+      "states": [
+        "S0",
+        "S1 ALARM_RAISED",
+        "S2 ALERT_RECEIVED",
+        "S3 ALERT_APPROVED",
+        "S4 DISPATCHED",
+        "S5 PURSUING/LOCKED",
+        "S6 CAUGHT",
+        "S7 ESCAPED_BY_FLIGHT",
+        "S8 LOST",
+        "S9 JAILBREAK"
+      ],
+      "flags": {
+        "bit0": "ALARM_RAISED 已报警",
+        "bit1": "ALERT_RECEIVED 已接收",
+        "bit2": "ALERT_APPROVED 已同意",
+        "bit3": "DISPATCHED 已出动",
+        "bit4": "POLICE_VEHICLE 载具",
+        "bit5": "POLICE_WEAPON 携枪 / 警械",
+        "bit6": "LOCKED 进入检索范围",
+        "bit7": "ESCAPE_BY_FLIGHT 已飞走",
+        "bit8": "CAUGHT 抓捕成功",
+        "bit9": "JAILBREAK 逃狱",
+        "bit10": "BURST_ACTIVE 爆发窗口（预留）"
+      },
+      "balloon_verdict": {
+        "will_be_caught": true,
+        "math": "229.5 < 263.25；相对 −33.75 px/s × 3 s = −101.25 px → 180 → 78.75 px（> 60 未贴脸）；整步平均 −93.25 px/s，再约 0.2 s 进 60 px → S6",
+        "note": "热气球只用于赶路，不能甩警；能脱锁的只有 spiral 与 fly"
+      }
+    },
+    "roster": [
+      {
+        "slot": "S3-01",
+        "id": "officer",
+        "name": "执法者",
+        "spot": "police",
+        "job": "警署 · 巡逻与抓捕",
+        "officer": true
+      },
+      {
+        "slot": "S3-02",
+        "id": "grocer",
+        "name": "杂货铺铺主",
+        "spot": "grocer",
+        "job": "杂货铺 · 食材与日用品"
+      },
+      {
+        "slot": "S3-03",
+        "id": "repair",
+        "name": "修理匠老奶奶",
+        "spot": "repair",
+        "job": "修理铺 · 工具与修补"
+      },
+      {
+        "slot": "S3-04",
+        "id": "shepherd",
+        "name": "牧羊人",
+        "spot": "shepherd",
+        "job": "羊圈 · 羊群与毛料"
+      },
+      {
+        "slot": "S3-05",
+        "id": "pope",
+        "name": "教皇",
+        "spot": "library",
+        "job": "图书馆 · 书籍与咖啡"
+      },
+      {
+        "slot": "S3-06",
+        "id": "planning",
+        "name": "规划师",
+        "spot": "planning",
+        "job": "规划工作室 · 图纸"
+      },
+      {
+        "slot": "S3-07",
+        "id": "logistics",
+        "name": "机械维修师",
+        "spot": "logistics",
+        "job": "物流站 · 无人机与包裹"
+      },
+      {
+        "slot": "S3-08",
+        "id": "stage",
+        "name": "音乐剧演员",
+        "spot": "stage",
+        "job": "酒馆舞台 · 歌单与话筒"
+      },
+      {
+        "slot": "S3-09",
+        "id": "visitor",
+        "name": "游客",
+        "spot": "visitor",
+        "job": "游客中心 · 行李与地图"
+      },
+      {
+        "slot": "S3-10",
+        "id": "postman",
+        "name": "邮差阿信",
+        "spot": "plaza",
+        "job": "流动邮差 · 全镇送信（没有固定店铺）",
+        "new_in_v5": true
+      }
+    ],
+    "animation": {
+      "sheet_format": "4×4 帧，每帧 480×480，16 帧循环；显示 120×120",
+      "sheets_dir": "00_演示/捣蛋鬼_循环动画/sheets/<key>_sheet.png",
+      "fps_default": 12,
+      "sets": {
+        "lollipop": "舔棒棒糖·滑行（待机）",
+        "skate_party": "滑板·礼炮巡游（沿路网普通行走）",
+        "donut": "甜甜圈·蹦床弹跳（专属恶作剧）",
+        "balloon": "热气球·升空摇摆（热气球飞行 / 入侵开派对 / 飞行被抓）",
+        "trick_or_treat": "万圣讨糖·蹦跳（撒糖）",
+        "unicycle": "独轮车·摇摆平衡（礼包空投）",
+        "halloween_skate": "万圣夜·月光滑板（安放圣诞树 / 螺旋脱锁）",
+        "jetpack": "喷气背包·冲刺（追逐 / 高速乱飞 / 喷气背包 / 逃狱，14fps）"
+      }
+    },
+    "fx_layer": {
+      "type": "纯 SVG 矢量手绘特效（两层：#ambSvg 环境常驻 + #vfxSvg.top 动作演出）",
+      "ambient": [
+        "云影",
+        "河面波光",
+        "水面闪光",
+        "池塘涟漪",
+        "炊烟 ×3",
+        "路灯呼吸光",
+        "落叶",
+        "蝴蝶",
+        "小鸟",
+        "萤火虫",
+        "暖阳光晕"
+      ],
+      "action": [
+        "dust 行走尘土",
+        "skid 速度线",
+        "jetBurst/jetTrail 起飞气浪与尾迹",
+        "comicHit 漫画爆星与眩晕",
+        "party 放射光/气球/音符/彩纸",
+        "hearts 爱心新叶",
+        "calm 劝和叶片",
+        "alarm 警铃感叹牌",
+        "chaseLine 追捕虚线",
+        "gift 降落伞礼盒",
+        "xmas 圣诞树星光"
+      ],
+      "persistent": [
+        "#fxReticle S5 锁定准星",
+        "#fxJail 关押铁栏",
+        "执法者警灯"
+      ],
+      "emote": "按好感档位显示生气 / 冒汗 / 亲近",
+      "candy_fx": "糖袋爆点（双层扩散环 + 闪光 + 12 条放射线 + 14 片彩纸）+ 22 颗糖果抛物落地停留 6 秒 + #fxToast"
+    },
+    "params_p01_p80": {
+      "P01": [
+        "糖果单次数量",
+        22,
+        "颗"
+      ],
+      "P02": [
+        "撒糖次数/日",
+        3,
+        "次"
+      ],
+      "P03": [
+        "礼包开启产糖",
+        10,
+        "颗"
+      ],
+      "P04": [
+        "礼包开启次数/日",
+        2,
+        "次"
+      ],
+      "P05": [
+        "礼包单次数量",
+        1,
+        "个"
+      ],
+      "P06": [
+        "礼包空投次数/日",
+        2,
+        "次"
+      ],
+      "P07": [
+        "礼包同屏上限",
+        8,
+        "个"
+      ],
+      "P08": [
+        "开空/彩炮概率",
+        0.1667,
+        "比例"
+      ],
+      "P09": [
+        "彩纸单次数量",
+        1,
+        "份"
+      ],
+      "P10": [
+        "礼炮/大爆炸次数/日",
+        2,
+        "次"
+      ],
+      "P11": [
+        "南瓜单次数量",
+        3,
+        "个"
+      ],
+      "P12": [
+        "南瓜次数/日",
+        1,
+        "次"
+      ],
+      "P13": [
+        "圣诞树数量/日",
+        1,
+        "棵"
+      ],
+      "P14": [
+        "圣诞树同屏上限",
+        5,
+        "棵"
+      ],
+      "P15": [
+        "糖果落地时长",
+        6,
+        "秒"
+      ],
+      "P16": [
+        "彩纸落地时长",
+        6,
+        "秒"
+      ],
+      "P17": [
+        "礼包落地时长",
+        32,
+        "秒"
+      ],
+      "P18": [
+        "圣诞树存续",
+        5,
+        "日"
+      ],
+      "P19": [
+        "居民拾取糖果好感",
+        1,
+        "点"
+      ],
+      "P20": [
+        "居民收礼包好感",
+        2,
+        "点"
+      ],
+      "P21": [
+        "空礼盒好感",
+        -3,
+        "点"
+      ],
+      "P22": [
+        "彩带礼炮好感",
+        1,
+        "点"
+      ],
+      "P23": [
+        "南瓜好感",
+        1,
+        "点"
+      ],
+      "P24": [
+        "圣诞树好感",
+        1,
+        "点"
+      ],
+      "P25": [
+        "专属恶作剧好感",
+        -24,
+        "点"
+      ],
+      "P26": [
+        "好感自然回升/步",
+        1,
+        "点"
+      ],
+      "P27": [
+        "高好感派对好感",
+        3,
+        "点"
+      ],
+      "P28": [
+        "低好感派对好感",
+        -4,
+        "点"
+      ],
+      "P29": [
+        "帮收拾好感",
+        8,
+        "点"
+      ],
+      "P30": [
+        "报警好感上限",
+        20,
+        "点"
+      ],
+      "P31": [
+        "报警好感下限",
+        0,
+        "点"
+      ],
+      "P32": [
+        "冷淡/投诉档上限",
+        40,
+        "点"
+      ],
+      "P33": [
+        "初始好感",
+        60,
+        "点"
+      ],
+      "P34": [
+        "报警接收步时",
+        1,
+        "步"
+      ],
+      "P35": [
+        "常规移动速度",
+        170,
+        "px/s"
+      ],
+      "P36": [
+        "螺旋冲刺倍率",
+        2.4,
+        "倍"
+      ],
+      "P37": [
+        "快速起飞倍率",
+        1.35,
+        "倍"
+      ],
+      "P38": [
+        "喷气背包倍率",
+        1.55,
+        "倍"
+      ],
+      "P39": [
+        "高速乱飞倍率",
+        2.6,
+        "倍"
+      ],
+      "P40": [
+        "热气球抬升（表现）",
+        96,
+        "px"
+      ],
+      "P41": [
+        "喷气背包抬升（表现）",
+        112,
+        "px"
+      ],
+      "P42": [
+        "执法者步行速度",
+        150,
+        "px/s"
+      ],
+      "P43": [
+        "执法者载具加成",
+        1.3,
+        "倍"
+      ],
+      "P44": [
+        "执法者载具速度",
+        195,
+        "px/s",
+        "=P42*P43"
+      ],
+      "P45": [
+        "执法者检索范围",
+        2,
+        "格"
+      ],
+      "P46": [
+        "每格像素",
+        120,
+        "px"
+      ],
+      "P47": [
+        "抓捕判定半径",
+        0.5,
+        "格"
+      ],
+      "P48": [
+        "追逐超时上限",
+        8,
+        "步"
+      ],
+      "P49": [
+        "每步有效追击时长",
+        60,
+        "秒"
+      ],
+      "P50": [
+        "关押步数",
+        4,
+        "步"
+      ],
+      "P51": [
+        "逃狱触发剩余",
+        2,
+        "步"
+      ],
+      "P52": [
+        "抓捕冷却",
+        18,
+        "步"
+      ],
+      "P53": [
+        "专属恶作剧冷却",
+        24,
+        "步"
+      ],
+      "P54": [
+        "恶作剧记录持续",
+        10,
+        "步"
+      ],
+      "P55": [
+        "口头劝和好感",
+        3,
+        "点"
+      ],
+      "P56": [
+        "居民人数",
+        9,
+        "人"
+      ],
+      "P57": [
+        "角色行动槽位",
+        10,
+        "个"
+      ],
+      "P58": [
+        "路过扰动半径",
+        1.5,
+        "格"
+      ],
+      "P59": [
+        "路过扰动好感",
+        -5,
+        "点"
+      ],
+      "P60": [
+        "敌视档岗位停滞",
+        2,
+        "步"
+      ],
+      "P61": [
+        "视野",
+        8,
+        "格"
+      ],
+      "P62": [
+        "注意带宽",
+        8,
+        "项"
+      ],
+      "P63": [
+        "记忆保留",
+        8,
+        "条"
+      ],
+      "P64": [
+        "每日步数",
+        24,
+        "步"
+      ],
+      "P65": [
+        "单步时长",
+        1,
+        "小时"
+      ],
+      "P66": [
+        "互动半径",
+        1,
+        "格"
+      ],
+      "P67": [
+        "螺旋冲刺持续",
+        2.4,
+        "秒"
+      ],
+      "P68": [
+        "快速起飞持续",
+        3,
+        "秒"
+      ],
+      "P69": [
+        "喷气背包持续",
+        4,
+        "秒"
+      ],
+      "P70": [
+        "高速乱飞持续",
+        3,
+        "秒"
+      ],
+      "P71": [
+        "执法者锁定冲刺倍率",
+        1.35,
+        "倍"
+      ],
+      "P72": [
+        "特殊移动步冷却",
+        3,
+        "步"
+      ],
+      "P73": [
+        "脱锁距离阈值",
+        180,
+        "px",
+        "=(P45-P47)*P46"
+      ],
+      "P74": [
+        "执法者锁定冲刺速度",
+        263.25,
+        "px/s",
+        "=P44*P71"
+      ],
+      "P75": [
+        "热气球飞行速度倍率",
+        1.35,
+        "倍"
+      ],
+      "P76": [
+        "热气球飞行速度",
+        229.5,
+        "px/s",
+        "=P35*P75"
+      ],
+      "P77": [
+        "热气球飞行持续",
+        3,
+        "秒"
+      ],
+      "P78": [
+        "飞行后冷却",
+        42,
+        "步"
+      ],
+      "P79": [
+        "每周飞行次数上限",
+        4,
+        "次"
+      ],
+      "P80": [
+        "飞行时被追相对速度",
+        -33.75,
+        "px/s",
+        "=P76-P74"
+      ]
+    },
+    "tests": {
+      "cmd": "python 02_测试/run_selftest.py",
+      "expected": "124 PASS / 0 FAIL / PAGE_ERRORS: none"
+    },
+    "open_questions": {
+      "Q01": "产出物与 R008 音乐剧演员重合（糖果/礼炮/圣诞树/礼盒）：归谁产出或共用好感口径？",
+      "Q02": "居民自动拾取未接：表里写拾取 +1 / 收礼 +2，现有实现为玩家代领",
+      "Q04": "追逐参数（150 / ×1.3 / ×1.35 / 2 格 / 0.5 格 / 60 秒）为平衡建议值，待拍板",
+      "Q05": "8 步抓不到飞走 与 关押后逃狱 两条线是否都保留",
+      "Q06": "第 10 槽位：本仓库已填 S3-10 邮差阿信（流动邮差），待确认",
+      "Q07": "圣诞树存续 5 日、南瓜 +1 沿用 R008 / 建议值，待确认",
+      "Q08": "爆发持续 2.4–4 秒、步冷却 3 步、脱锁阈值 180px：需 240 步回归校准抓捕率"
+    },
+    "teacher_sheet_conflicts": [
+      "撒糖 10 颗/次（老师）vs 22 颗/次（本仓库 P01）",
+      "物资礼盒 4 个、3–5 日一次（老师）vs 1 个/次 × 2 次/日（本仓库 P05/P06）",
+      "关押 2 步后逃狱（老师）vs 关押 4 步、剩 ≤2 步逃狱（本仓库 P50/P51）",
+      "老师表有「幽灵小鬼」「气球串」，本仓库未实现",
+      "老师表最右「涉及建筑/区域」列被截断，未录入"
+    ],
+    "known_lag": [
+      "xlsx 与小传尚未写入 S3-10 邮差",
+      "xlsx 部分表与小传尚未同步 8 路网 / 13 停留点 / 行走·飞行双模式 / 手绘特效层",
+      "demo 的「礼炮 / 彩纸」只作为派对表现出现，未做成独立 action key"
+    ]
+  },
+  "notes": [
+    "本文件是 rolepack/1.0 包装 + v5 全套参数（v5_spec 与 01_设定与参数/docs/rolepack_v5_spec.json 同源）。",
+    "硬约束：活体 BUG（无家 / 不睡 / 不打工 / 不吃喝 / 不借住）、全特殊技能、成本与资金为 0、只提 8 字段行动单。",
+    "数值改动流程见 AGENTS.md §6；本文件可随 spec 一起重新生成。"
+  ]
+}
