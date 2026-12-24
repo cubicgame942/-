@@ -368,6 +368,7 @@ step();requestAnimationFrame(frame)
 #ysLog div{border-top:1px dashed #cfdcea;padding:2px 0}
 #ysLog .t{color:#8797a8;margin-right:6px}
 #ysPanel .ysf{margin-top:7px;color:#6b7f92;line-height:1.75}
+.yschip.raid{background:#f1e8ff;color:#5b2d9c;border-color:#c3a7ee}
 
 </style>
 <script>
@@ -378,6 +379,8 @@ step();requestAnimationFrame(frame)
      喷射背包（报警逃跑 / 捣蛋后转场）同样是飞行模式，都要起飞
    - 糖撒在厨师必经之路上，厨师走过捡到才进背包（赠糖，可做菜）并 +1 好感
    - 不同糖果 + 拾取爆炸 / 恶作剧烟雾 / 起飞彩纸 / 喷射火焰等粒子特效
+   - 夜间 22:00–06:00 也会捣蛋：闯进应诗蔚的小屋开派对（窗灯乱闪 / 彩纸 / 音符 / 气球），
+     吵醒她并掷「报警概率」（好感越低 / 被折腾记录越长 / 连闯越多 / 安全感越低 → 越容易报警）
    ============================================================ */
 (function () {
   'use strict';
@@ -390,6 +393,9 @@ step();requestAnimationFrame(frame)
   var WALK_V = 132;               // px/s 沿路网地面走
   var CANDY_PER_SCATTER = 6;      // 每次撒糖 6 颗（6 种不同糖果）
   var CANDY_CAP = 24, CANDY_TTL_STEPS = 12;
+  var NIGHT_START = { 22: 1, 0: 1, 2: 1 };   // 夜闯开派对的入场整点（第一场夜里任意整点都行）
+  var NIGHT_PARTY_MAX = 3;                    // 每晚最多 3 场夜闯派对
+  var NIGHT_PARTY_MS = 3200;                  // 屋内开派对时长
 
   var INK = '#26324f', BLUE = '#5ea8f2', BLUE_D = '#3f7ed6', BLUE_L = '#a9d9ff',
       BELLY = '#d9f1ff', HORN = '#ffe09a', PINK = '#ff9db8', MOUTH = '#3a2233',
@@ -406,6 +412,33 @@ step();requestAnimationFrame(frame)
   function easeOut(u) { return 1 - Math.pow(1 - u, 3); }
   function now() { return performance.now(); }
   function tier(a) { return a >= 80 ? '亲近' : a >= 60 ? '友好' : a >= 41 ? '中立' : a >= 21 ? '冷淡·投诉' : '敌视·报警'; }
+  function isNight(hh) { return hh >= 22 || hh < 6; }
+  function safeVal() { try { if (typeof v !== 'undefined' && v && typeof v[4] === 'number') return v[4]; } catch (e) {} return 80; }
+  /* 夜闯小屋开派对后「应诗蔚 会不会报警」的概率：
+     基础 20%；好感低于 60 每低 1 点 +1%（最多 +40%）；被折腾记录每 1 步 +2.5%（最多 +25%）；
+     同一晚连闯第 2 场起每场 +20%；安全感低于 60 每低 1 点 +0.25%（最多 +15%）；
+     她家的不安值（unrest，每场夜闯 +8）每点 +0.5%（最多 +15%）；
+     档位下限：中立 ≥45%、冷淡 ≥75%、敌视 100%。 */
+  function nightAlarmProb(aff, rec, repeats, safety, unrest) {
+    var p = 0.20;
+    p += clamp((60 - aff) * 0.01, 0, 0.40);
+    p += clamp(rec || 0, 0, 10) * 0.025;
+    p += Math.max(0, repeats || 0) * 0.20;
+    p += clamp((60 - (safety == null ? 80 : safety)) * 0.0025, 0, 0.15);
+    p += clamp((unrest || 0) * 0.005, 0, 0.15);
+    if (aff <= 20) return 1;
+    if (aff <= 40) p = Math.max(p, 0.75);
+    else if (aff <= 59) p = Math.max(p, 0.45);
+    return clamp(p, 0, 1);
+  }
+  function wakeChef() {
+    try {
+      if (typeof v !== 'undefined' && v && v.length >= 5) {
+        v[2] = clamp(v[2] - 6, 0, 100);   // 心情：被吵醒 −6
+      }
+      if (typeof show === 'function') show();
+    } catch (e) {}
+  }
   function chefPos() { return { x: x, y: y }; }
 
   /* ---------- 像素绘制基础（全部整数像素，canvas 由 CSS 最近邻放大） ---------- */
@@ -453,7 +486,10 @@ step();requestAnimationFrame(frame)
     '2': ['111', '001', '111', '100', '111'], '4': ['101', '101', '111', '001', '001'],
     '5': ['111', '100', '111', '001', '111'], '6': ['111', '100', '111', '101', '111'],
     '8': ['111', '101', '111', '101', '111'], '+': ['000', '010', '111', '010', '000'],
-    '-': ['000', '000', '111', '000', '000'], '!': ['010', '010', '010', '000', '010']
+    '-': ['000', '000', '111', '000', '000'], '!': ['010', '010', '010', '000', '010'],
+    'P': ['111', '101', '111', '100', '100'], 'A': ['010', '101', '111', '101', '101'],
+    'R': ['111', '101', '111', '110', '101'], 'T': ['111', '010', '010', '010', '010'],
+    'Y': ['101', '101', '010', '010', '010'], 'N': ['101', '111', '111', '101', '101']
   };
   function pixText(str, x, y, color, sc, alpha) {
     sc = sc || 1; x = Math.round(x); y = Math.round(y);
@@ -615,6 +651,8 @@ step();requestAnimationFrame(frame)
     anim: 'idle', animStart: 0,
     aff: 60, day: 1, candy: 0, trick: 0, lastCandy: -99,
     trickCd: 0, record: 0, arrestCd: 0, passCd: 0, jetCd: 0, away: 0,
+    raid: null, siren: null, nightId: -1, nightParty: 0, lastPartyTick: -99, lastNight: null,
+    unrest: 0,   // 她家的「不安值」：每场夜闯 +8（最高 40），每天恢复 10；计入夜闯报警概率
     flyUsed: 0, flyCd: 0, weekId: 0,
     walk: null, act: null, flight: null,
     nextRoam: 0,
@@ -789,6 +827,14 @@ step();requestAnimationFrame(frame)
           if (chs === 'o') pr(px - 3 + sc, py - 3 + sr, 1, 1, p.color);
           else if (chs === 'W') pr(px - 3 + sc, py - 3 + sr, 1, 1, '#fff8dc');
         }
+      } else if (p.kind === 'pbal') {
+        var bx = px + Math.round(Math.sin(p.age * 7 + p.seed) * 2), by = py;
+        pr(bx - 3, by - 3, 7, 7, p.color); pr(bx - 2, by - 4, 5, 1, p.color); pr(bx - 2, by + 4, 5, 1, p.color);
+        pr(bx - 2, by - 3, 2, 2, '#fff8dc');
+        pr(bx, by + 5, 1, 2, '#e8d9c4'); pr(bx + Math.round(Math.sin(p.age * 14 + p.seed)), by + 7, 1, 2, '#e8d9c4');
+      } else if (p.kind === 'note') {
+        var nx = px + Math.round(Math.sin(p.age * 6 + p.seed) * 2), ny = py;
+        pr(nx, ny, 3, 3, p.color); pr(nx + 2, ny - 4, 1, 7, p.color); pr(nx + 3, ny - 4, 2, 1, p.color);
       } else if (p.kind === 'flash') {
         var fs = Math.max(2, Math.round((p.size || 10) * (1 - u * 0.6)));
         pr(px - fs / 2, py - fs / 2, fs, fs, p.color);
@@ -1121,7 +1167,7 @@ step();requestAnimationFrame(frame)
   }
 
   /* ---------- 飞行模式：热气球 / 喷射背包（都要起飞） ---------- */
-  function canBalloon() { return YS.flyCd <= 0 && YS.flyUsed < FLY_WEEK_MAX; }
+  function canBalloon() { return YS.flyCd <= 0 && YS.flyUsed < FLY_WEEK_MAX && !isNight(h); }
   function balloonBlock() {
     if (YS.flyUsed >= FLY_WEEK_MAX) return '本周额度已用完';
     if (YS.flyCd > 0) return '冷却 ' + YS.flyCd + ' 步';
@@ -1223,7 +1269,7 @@ step();requestAnimationFrame(frame)
 
   /* ---------- 地面移动 ---------- */
   function chooseRoam(t) {
-    if (!YS.visible || YS.away > 0 || YS.flight || YS.act) return;
+    if (!YS.visible || YS.away > 0 || YS.flight || YS.act || YS.raid) return;
     var cur = YS.node || nearestNode(YS.x, YS.y);
     var list = ROAM_NODES.filter(function (k) { return k !== cur; });
     var target = null, r = null;
@@ -1274,6 +1320,7 @@ step();requestAnimationFrame(frame)
     if (w.i >= w.pts.length) {
       YS.node = w.destKey; YS.spot = LABEL[w.destKey] || '';
       YS.walk = null; YS.anim = 'idle'; YS.animStart = t;
+      if (YS.raid && YS.raid.phase === 'go' && w.destKey === 'home') { beginNightParty(t); return; }
       YS.nextRoam = t + rnd(600, 1500);
     }
   }
@@ -1425,7 +1472,7 @@ step();requestAnimationFrame(frame)
       record('应诗蔚好感 ' + YS.aff + '（' + tier(YS.aff) + '）且在 1 格内被整蛊 → 报警！');
     }
     say('🚨 报警啦——喷射背包，起飞！', 2800);
-    pushLog('🚨 报警！应诗蔚 好感 ' + YS.aff + '（敌视·报警）→ 捣蛋鬼 喷射背包起飞，飞出画面避风头 8 步');
+    pushLog('🚨 报警！应诗蔚 好感 ' + YS.aff + '（' + tier(YS.aff) + '）→ 捣蛋鬼 喷射背包起飞，飞出画面避风头 8 步');
     renderPanel();
   }
 
@@ -1441,9 +1488,160 @@ step();requestAnimationFrame(frame)
     pushLog('💨 捣蛋鬼重新出现在「' + LABEL[k] + '」');
   }
 
+  /* ---------- 夜间捣蛋：闯进应诗蔚的小屋开派对（吵醒 + 掷报警概率） ---------- */
+  function maybeNightRaid(t) {
+    if (!YS.on || !isNight(h)) return;
+    if (YS.raid || YS.nightParty >= NIGHT_PARTY_MAX) return;
+    if (YS.flight || YS.away > 0 || !YS.visible) return;
+    if (YS.nightParty > 0) {
+      if (!NIGHT_START[h]) return;             // 第 2、3 场只在 00:00 / 02:00 摸过去
+      if (tick - YS.lastPartyTick < 2) return; // 至少隔 2 步
+    }
+    startNightRaid(t);
+  }
+
+  function startNightRaid(t) {
+    var cur = nearestNode(YS.x, YS.y);
+    var r = routeKeys(cur, 'home');
+    if (!r) return;
+    YS.act = null;
+    var pts = r.pts.slice();
+    if (Math.hypot(YS.x - pts[0][0], YS.y - pts[0][1]) > 1.5) pts.unshift([YS.x, YS.y]);
+    YS.raid = { phase: 'go', t0: t, tickAt: tick, repeat: YS.nightParty };
+    if (pts.length < 2) { beginNightParty(t); return; }
+    YS.walk = { pts: pts, i: 1, destKey: 'home', destLabel: '小屋门口', nightRaid: true };
+    YS.anim = 'walk'; YS.animStart = t;
+    if (pts[1][0] < pts[0][0] - 0.5) YS.face = -1;
+    else if (pts[1][0] > pts[0][0] + 0.5) YS.face = 1;
+    say('🌙 嘿嘿…趁她睡着，摸去小屋开派对！', 2400);
+    pushLog('🌙 夜闯计划（今晚第 ' + (YS.nightParty + 1) + '/' + NIGHT_PARTY_MAX + ' 场）：趁夜沿路摸向「小屋门口」…');
+    renderPanel();
+  }
+
+  function beginNightParty(t) {
+    if (!YS.raid) YS.raid = { phase: 'inside', t0: t, tickAt: tick, repeat: YS.nightParty };
+    var rd = YS.raid;
+    rd.phase = 'inside'; rd.t0 = t; rd.acc = 0; rd.accN = 0; rd.accB = 0;
+    YS.walk = null; YS.act = null; YS.flight = null; YS.alt = 0; YS.mode = 'ground';
+    YS.x = NODES.home[0]; YS.y = NODES.home[1]; YS.node = 'home'; YS.spot = LABEL.home;
+    YS.visible = false;               // 钻进屋里：画面上只看到小屋在开派对
+    YS.floats.push({ text: 'PARTY!', x: 80, y: 76, t0: t, life: 2700, color: '#ff9db8' });
+    YS.floats.push({ text: '!!', x: 96, y: 96, t0: t + 500, life: 1200, color: '#ffd23f' });
+    for (var i = 0; i < 14; i++) {
+      addPart({
+        kind: i % 3 ? 'conf' : 'note', x: 80 + rnd(-18, 18), y: 116 + rnd(-6, 4),
+        vx: rnd(-34, 34), vy: rnd(-70, -26), g: 70, life: rnd(.6, 1.1), age: 0,
+        color: pick(CONF), seed: rnd(0, 9)
+      });
+    }
+    fxSparkle(80, 112, ['#ff7fb0', '#ffd23f', '#7fd0ff', '#c39bff'], 10, 62);
+    pushLog('🎉🏠 闯进小屋开派对！（今晚第 ' + (YS.nightParty + 1) + '/' + NIGHT_PARTY_MAX + ' 场）窗灯乱闪、气球彩纸往外冒…马上要掷「她会不会报警」');
+    renderPanel();
+  }
+
+  function updateNightParty(t, dt) {
+    var rd = YS.raid;
+    if (!rd || rd.phase !== 'inside') return;
+    rd.acc += dt;
+    while (rd.acc >= 130) {
+      rd.acc -= 130;
+      addPart({ kind: 'conf', x: rnd(34, 54), y: rnd(74, 100), vx: rnd(-30, 30), vy: rnd(-36, 6), g: 46, life: rnd(.5, .95), age: 0, color: pick(CONF), seed: rnd(0, 9), size: 2 });
+    }
+    rd.accN += dt;
+    while (rd.accN >= 300) {
+      rd.accN -= 300;
+      addPart({ kind: 'note', x: rnd(36, 54), y: rnd(76, 98), vx: rnd(-12, 12), vy: rnd(-22, -13), g: 0, life: rnd(.9, 1.4), age: 0, color: pick(['#fff5dc', '#ffd23f', '#ff9fc2', '#7fd0ff']), seed: rnd(0, 9) });
+    }
+    rd.accB += dt;
+    while (rd.accB >= 500) {
+      rd.accB -= 500;
+      addPart({ kind: 'pbal', x: rnd(72, 90), y: 120, vx: rnd(-14, 10), vy: rnd(-30, -20), g: -4, life: rnd(1.1, 1.7), age: 0, color: pick(['#ff7fb0', '#ffd23f', '#7fd0ff', '#8be08b', '#c39bff']), seed: rnd(0, 9) });
+    }
+    if (t - rd.t0 >= NIGHT_PARTY_MS) finishNightParty(t);
+  }
+
+  function finishNightParty(t, forcedRoll) {
+    var rd = YS.raid;
+    if (!rd) return;
+    YS.raid = null;
+    var repeat = YS.nightParty;                     // 0 = 今晚第一场（连闯第 repeat+1 场）
+    var safety = safeVal();
+    var p = nightAlarmProb(YS.aff, YS.record, repeat, safety, YS.unrest);
+    var roll = (typeof forcedRoll === 'number') ? forcedRoll : Math.random();
+    var alarmed = roll < p;
+    // 从屋里出来，站在小屋门口
+    YS.visible = true; YS.x = NODES.home[0]; YS.y = NODES.home[1];
+    YS.node = 'home'; YS.spot = LABEL.home; YS.alt = 0; YS.mode = 'ground';
+    YS.anim = 'idle'; YS.animStart = t; YS.walk = null; YS.flight = null; YS.act = null;
+    YS.nextRoam = t + rnd(600, 1100);
+    // 惊醒后果
+    wakeChef();
+    YS.unrest = Math.min(40, (YS.unrest || 0) + 8);
+    YS.aff = Math.max(0, YS.aff - 10);
+    YS.record = Math.min(10, YS.record + 6);
+    YS.nightParty++; YS.lastPartyTick = tick;
+    var pct = Math.round(p * 100), rpct = Math.round(roll * 100);
+    YS.lastNight = { day: day, h: h, party: YS.nightParty, p: p, roll: roll, alarm: alarmed, aff: YS.aff, record: YS.record, unrest: YS.unrest, tick: tick };
+    if (alarmed) {
+      YS.siren = { t0: t, until: t + 1800 };
+      record('捣蛋鬼夜里闯进小屋开派对（今晚第 ' + YS.nightParty + ' 场）：应诗蔚 被吵醒（心情 −6），家里不安值 +8 → ' + YS.unrest + '；好感 −10 → ' + YS.aff + '；报警概率 ' + pct + '%（掷出 ' + rpct + '%）→ 她抄起电话报警了！');
+      pushLog('🚨🌙 夜闯小屋开派对 → 被报警！（今晚第 ' + YS.nightParty + '/' + NIGHT_PARTY_MAX + ' 场 · 好感 −10 → ' + YS.aff + ' · 报警概率 ' + pct + '% 掷出 ' + rpct + '%）');
+      alarm(true);
+    } else {
+      record('捣蛋鬼夜里闯进小屋开派对（今晚第 ' + YS.nightParty + ' 场）：应诗蔚 被吵醒（心情 −6），家里不安值 +8 → ' + YS.unrest + '；好感 −10 → ' + YS.aff + '；报警概率 ' + pct + '%（掷出 ' + rpct + '%）→ 她没报警（安全感 ' + Math.round(safety) + '）');
+      pushLog('🎉🌙 夜闯小屋派对（今晚第 ' + YS.nightParty + '/' + NIGHT_PARTY_MAX + ' 场）得手 · 应诗蔚被吵醒（心情 −6 · 不安 +8 → ' + YS.unrest + '）· 好感 −10 → ' + YS.aff + ' · 报警概率 ' + pct + '% 掷出 ' + rpct + '% → 没报警');
+      say('嘿嘿，没报警～溜咯', 2400);
+      fxConfetti(YS.x, YS.y - 22, 12, 90);
+    }
+    renderPanel();
+  }
+
+  function drawHouseParty(t) {
+    var cols = ['#ffd23f', '#ff7fb0', '#7fd0ff', '#8be08b', '#c39bff'];
+    var k = Math.floor((t || 0) / 110) % cols.length;
+    var c1 = cols[k], c2 = cols[(k + 2) % cols.length];
+    // 窗里彩灯乱闪（盖住原来的卧室窗）
+    g2.globalAlpha = 0.55;
+    pr(31, 73, 24, 36, c1);
+    g2.globalAlpha = 0.72;
+    pr(31 + ((Math.floor(t / 120) % 3) * 7 + 2), 86, 6, 14, '#3a2a3a'); // 窗里跳动的小身影
+    pr(46 - ((Math.floor(t / 150) % 2) * 8), 92, 5, 10, '#3a2a3a');
+    // 门缝漏光
+    g2.globalAlpha = 0.75;
+    pr(72, 124, 16, 8, c2);
+    // 墙面彩灯串（屋檐下一排小灯泡，颜色滚动）
+    for (var i = 0; i < 10; i++) {
+      var bx = 26 + i * 11, by = 46 + (i % 2 ? 2 : 0);
+      g2.globalAlpha = 0.9;
+      pr(bx, by, 4, 4, cols[(i + k) % cols.length]);
+      g2.globalAlpha = 0.22;
+      pr(bx - 1, by - 1, 6, 6, cols[(i + k) % cols.length]);
+    }
+    // 漏到墙面 / 地面的彩色光斑
+    g2.globalAlpha = 0.30;
+    pr(56, 104, 26, 3, c1); pr(62, 110, 42, 2, c1);
+    pr(lx0(t), 40, 14, 4, c2); pr(lx0(t) + 22, 58, 10, 3, c1);
+    g2.globalAlpha = 0.22;
+    pr(66, 130, 30, 3, c2); pr(30, 131, 22, 2, c1);
+    g2.globalAlpha = 1;
+  }
+  function lx0(t) { return 22 + ((Math.floor(t / 200) * 17) % 92); }
+  function drawSiren(t) {
+    var s = YS.siren;
+    if (!s || t > s.until) return;
+    var on = Math.floor((t - s.t0) / 140) % 2;
+    g2.globalAlpha = 0.28;
+    pr(20, 24, 120, 104, on ? '#ff5a5a' : '#5aa8ff');
+    g2.globalAlpha = 0.5;
+    pr(31, 73, 24, 36, on ? '#ffd0d0' : '#d0e4ff');
+    g2.globalAlpha = 1;
+  }
+
   /* ---------- 步进时钟（每 1 步 = 1 小时） ---------- */
   function advanceClock(steps, t, jump) {
-    if (day !== YS.day) { YS.day = day; YS.candy = 0; YS.trick = 0; }
+    if (day !== YS.day) { YS.day = day; YS.candy = 0; YS.trick = 0; YS.unrest = Math.max(0, (YS.unrest || 0) - 10); }
+    var nid = isNight(h) ? (h >= 22 ? day : day - 1) : -1;
+    if (nid >= 0 && nid !== YS.nightId) { YS.nightId = nid; YS.nightParty = 0; YS.lastPartyTick = -99; }
     var wk = Math.floor((day - 1) / 7);
     if (wk !== YS.weekId) {
       YS.weekId = wk; YS.flyUsed = 0;
@@ -1462,6 +1660,7 @@ step();requestAnimationFrame(frame)
     if (jump) {
       YS.candies = []; YS.pendingThrows = []; YS.timers = [];
       YS.flight = null; YS.mode = 'ground'; YS.alt = 0; YS.walk = null; YS.act = null;
+      YS.raid = null; YS.siren = null;
       if (YS.on) {
         var k = pick(SPAWN_NODES);
         YS.node = k; YS.x = NODES[k][0]; YS.y = NODES[k][1];
@@ -1487,7 +1686,7 @@ step();requestAnimationFrame(frame)
     advanceClock(1, t, false);
     if (!YS.on) { renderPanel(); return; }
     if (YS.away > 0 || !YS.visible || YS.flight) { renderPanel(); return; }
-    if (h < 6 || h > 21) { renderPanel(); return; }
+    if (isNight(h)) { maybeNightRaid(t); renderPanel(); return; }
     var tricked = false;
     if (YS.trickCd === 0) { doTrick(t); tricked = true; }
     if (!tricked && YS.away === 0 && !YS.flight && YS.candy < 3 && tick - YS.lastCandy >= 4) {
@@ -1545,6 +1744,8 @@ step();requestAnimationFrame(frame)
     }
     updateParts(dt);
     updateFloats(t);
+    if (YS.siren && t > YS.siren.until) YS.siren = null;
+    if (YS.raid && YS.raid.phase === 'inside') updateNightParty(t, dt);
 
     if (!YS.on) return;
     if (YS.away > 0) return;
@@ -1619,6 +1820,8 @@ step();requestAnimationFrame(frame)
       drawImp(t);
     }
 
+    if (YS.raid && YS.raid.phase === 'inside') drawHouseParty(t);
+    if (YS.siren && t <= YS.siren.until) drawSiren(t);
     drawParts();
     drawFloats(t);
     updateBubble(t);
@@ -1628,6 +1831,10 @@ step();requestAnimationFrame(frame)
   function statusText() {
     if (!YS.on) return '已暂停';
     if (YS.away > 0) return '溜走避风头 · 还剩 ' + YS.away + ' 步';
+    if (YS.raid) {
+      if (YS.raid.phase === 'inside') return '夜闯小屋 · 正在开派对（今晚第 ' + (YS.nightParty + 1) + '/' + NIGHT_PARTY_MAX + ' 场）';
+      return '地面 · 夜里摸向「小屋门口」（今晚第 ' + (YS.nightParty + 1) + '/' + NIGHT_PARTY_MAX + ' 场）';
+    }
     if (!YS.visible) return '不在画面里';
     if (YS.flight) {
       if (YS.flight.kind === 'balloon') return '飞行中 · 热气球（高度 ' + Math.round(YS.alt || 0) + 'px）';
@@ -1646,7 +1853,7 @@ step();requestAnimationFrame(frame)
     if (!el) return;
     var pct = clamp(YS.aff, 0, 100);
     var st = statusText();
-    var cls = YS.flight ? 'yschip air' : (YS.away > 0 || !YS.visible) ? 'yschip away' : 'yschip ground';
+    var cls = YS.flight ? 'yschip air' : YS.raid ? 'yschip raid' : (YS.away > 0 || !YS.visible) ? 'yschip away' : 'yschip ground';
     var ground = 0, air = 0;
     for (var i = 0; i < YS.candies.length; i++) {
       var c = YS.candies[i];
@@ -1659,6 +1866,7 @@ step();requestAnimationFrame(frame)
       '<button onclick="YSP_toggle()">' + (YS.on ? '暂停捣蛋鬼来访' : '让捣蛋鬼回来') + '</button></div>' +
       '<div class="ysrow"><span class="' + cls + '">' + st + '</span></div>' +
       '<div class="ysrow">今日撒糖 <b>' + YS.candy + '/3</b>　路上糖果 <b>' + ground + '</b> 颗' + (air ? '（空中 ' + air + ' 颗）' : '') + '　已捡 <b>' + YS.pickedTotal + '</b> 颗　恶作剧 <b>' + YS.trick + '/1</b>　被折腾记录 <b>' + YS.record + '</b> 步</div>' +
+      '<div class="ysrow">🌙 夜间（22:00–06:00）· 夜闯小屋开派对 今晚 <b>' + YS.nightParty + '/' + NIGHT_PARTY_MAX + '</b> 场' + (YS.raid && YS.raid.phase === 'inside' ? '（正在屋内开派对）' : '') + ' · 此刻夜闯报警概率 <b>' + Math.round(nightAlarmProb(YS.aff, YS.record, YS.nightParty, safeVal(), YS.unrest) * 100) + '%</b> · 她家不安值 <b>' + YS.unrest + '</b> <span style="color:#5c7590">被吵醒：心情 −6 / 不安 +8 / 好感 −10；好感越低、被折腾记录越长、同一晚连闯越多、不安越高、安全感越低 → 越容易报警（敌视 100%；不安每天恢复 10）</span></div>' +
       '<div class="ysrow">🎈 热气球 本周 <b>' + YS.flyUsed + '/' + FLY_WEEK_MAX + '</b> · 冷却 <b>' + YS.flyCd + '</b> 步　🚀 喷射背包 冷却 <b>' + YS.jetCd + '</b> 步　<span style="color:#5c7590">走 = 沿路网；飞 = 热气球 / 喷射背包，都要起飞</span></div>';
     var lg = document.getElementById('ysLog');
     if (lg) {
@@ -1673,7 +1881,7 @@ step();requestAnimationFrame(frame)
     YS.on = !YS.on;
     if (!YS.on) {
       YS.visible = false; YS.walk = null; YS.act = null; YS.flight = null; YS.alt = 0; YS.mode = 'ground';
-      YS.pendingThrows = []; YS.timers = [];
+      YS.pendingThrows = []; YS.timers = []; YS.raid = null; YS.siren = null;
       pushLog('捣蛋鬼来访：已暂停');
     } else {
       YS.away = 0; YS.arrestCd = 0;
@@ -1708,7 +1916,7 @@ step();requestAnimationFrame(frame)
         '<div class="ysh"><b>捣蛋鬼 · 枫糖镇访客</b><small>TM-001 / BUG-001 · 活体 BUG —— 不吃饭、不点单、不睡觉、不借住；和应诗蔚同一套像素尺度，沿她的路网走，热气球 / 喷射背包起飞</small></div>' +
         '<div id="ysState"></div>' +
         '<div id="ysLog"></div>' +
-        '<div class="ysf"><small>规则取 v5：撒糖 3 次/日，每次把 6 颗不同糖果抛到厨师必经之路上；她走过捡到才进背包变成「赠糖」（可做安眠牛奶 / 快乐布丁）并好感 +1，没捡到留在路上、12 步后清理。专属恶作剧 −24（24 步冷却、记 10 步、偷 1 份非糖原料）；贴近挑衅 = 路过扰动 −5；好感 ≤20 被整蛊 / 贴脸开派对 → 报警 → 喷射背包起飞溜走 8 步。地面 = 沿路网走；热气球 = 距离 ≥' + FLY_MIN + 'px 且额度/冷却允许时起飞（约 1.5–3 秒、本周 4 次、冷却 42 步）；喷射背包与热气球同属飞行模式（起飞 → 巡航 → 降落）。</small></div>' +
+        '<div class="ysf"><small>规则取 v5：撒糖 3 次/日，每次把 6 颗不同糖果抛到厨师必经之路上；她走过捡到才进背包变成「赠糖」（可做安眠牛奶 / 快乐布丁）并好感 +1，没捡到留在路上、12 步后清理。专属恶作剧 −24（24 步冷却、记 10 步、偷 1 份非糖原料）；贴近挑衅 = 路过扰动 −5；好感 ≤20 被整蛊 / 贴脸开派对 → 报警 → 喷射背包起飞溜走 8 步。地面 = 沿路网走；热气球 = 距离 ≥' + FLY_MIN + 'px 且额度/冷却允许时起飞（约 1.5–3 秒、本周 4 次、冷却 42 步）；喷射背包与热气球同属飞行模式（起飞 → 巡航 → 降落）。夜间 22:00–06:00：不升热气球，改为夜闯小屋开派对（22:00 起 / 00:00 / 02:00，每晚最多 3 场）；每场摸到小屋钻进屋里开派对，吵醒应诗蔚（心情 −6 / 她家不安值 +8 / 好感 −10 / 记 6 步），再按「报警概率」掷骰（基础 20% + 好感差 + 被折腾记录 + 连闯次数 + 不安值 + 安全感差，档位下限 中立 45% / 冷淡 75% / 敌视 100%；不安每天恢复 10）；掷中立刻报警（警灯闪 + 喷射背包逃跑 + 避风头 8 步）。</small></div>' +
       '</div>';
     var thought = document.getElementById('thought');
     thought.insertAdjacentHTML('afterend', html);
@@ -1739,7 +1947,7 @@ step();requestAnimationFrame(frame)
     YS.node = 'grocery'; YS.x = NODES.grocery[0]; YS.y = NODES.grocery[1]; YS.face = -1;
     YS.visible = true;
     YS.nextRoam = t0 + 1000;
-    pushLog('捣蛋鬼出现在「杂货摊前」 · 好感 60（友好）· 他自己沿路走、飞热气球、把糖撒在她必经之路上');
+    pushLog('捣蛋鬼出现在「杂货摊前」 · 好感 60（友好）· 白天沿路走 / 飞热气球 / 撒糖，晚上 22:00 起会闯进小屋开派对');
     renderPanel();
     YS.timers.push({ at: t0 + 1000, kind: 'firstScatter' });
     requestAnimationFrame(loop);
@@ -1748,6 +1956,8 @@ step();requestAnimationFrame(frame)
   // 测试接口（不影响页面运行）
   window.__ysTest = {
     YS: YS, NODES: NODES, LABEL: LABEL, CANDY_TYPES: CANDY_TYPES,
+    isNight: isNight, nightAlarmProb: nightAlarmProb, NIGHT_PARTY_MAX: NIGHT_PARTY_MAX, NIGHT_PARTY_MS: NIGHT_PARTY_MS,
+    startNightRaid: startNightRaid, beginNightParty: beginNightParty, finishNightParty: finishNightParty,
     doScatter: doScatter, doTrick: doTrick, alarm: alarm, startFlight: startFlight,
     routeKeys: routeKeys, pickDropTargets: pickDropTargets, scatterPlan: scatterPlan, canBalloon: canBalloon, balloonBlock: balloonBlock,
     FLY_MIN: FLY_MIN, FLY_SEC: FLY_SEC, FLY_CD: FLY_CD, FLY_WEEK_MAX: FLY_WEEK_MAX, WALK_V: WALK_V,

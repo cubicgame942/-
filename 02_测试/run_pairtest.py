@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""捣蛋鬼 × 失味食堂 配对页 · 自测（37 条断言，回归用）
+"""捣蛋鬼 × 失味食堂 配对页 · 自测（58 条断言，回归用）
 用法：  python 02_测试/run_pairtest.py
 流程：  读《05_配对_失味食堂/失味食堂×捣蛋鬼.html》→ 注入 rAF 垫片 / 报错收集 / 断言
         → 写同目录 _pairtest_tmp.html → 本机 Edge / Chrome 无头 --dump-dom 跑（虚拟时钟约 26s）
@@ -12,6 +12,9 @@
   - 撒糖：6 颗 × 7 种糖果，落在厨师必经之路；先落地停留，厨师走过捡到才变成「赠糖」并 +1 好感
   - 做菜：赠糖进 raw（from=捣蛋鬼, price=0），可做安眠牛奶 / 快乐布丁
   - 飞行：热气球本周 4 次 / 冷却 42 步；喷射背包冷却 3 步；skip 跨周后额度重置
+  - 夜间：22:00–06:00 夜闯小屋开派对（摸去小屋 → 钻进屋里开派对 → 吵醒她并掷报警概率）
+    报警概率 = 20% + 好感差 + 被折腾记录 + 连闯次数 + 安全感差（中立≥45% / 冷淡≥75% / 敌视 100%）
+    每场：好感 −10、心情 −6、她家不安值 +8（逐日恢复 10）、记 6 步；掷中 → 报警 + 喷射背包逃跑
   - 面板 / 暂停恢复 / 无页面错误
 """
 import html
@@ -82,11 +85,22 @@ HARNESS = r'''<pre id="pairtest-result" style="display:none"></pre>
     ok('recipes using 糖 exist (安眠牛奶 / 快乐布丁)', recipes[6].a.indexOf('糖') >= 0 && recipes[7].a.indexOf('糖') >= 0 && recipes[6].n === '安眠牛奶' && recipes[7].n === '快乐布丁', recipes[6].n + ',' + recipes[7].n);
     ok('route graph connects all roam nodes', ['home','forest','sheep','river','kitchen','r80','r120','r170','r220','r274','r320'].every(function(k){ var r = T.routeKeys('grocery', k); return r && r.pts.length >= 2; }));
     ok('far-route threshold: grocery→r120 >= FLY_MIN', T.routeKeys('grocery', 'r120').len >= T.FLY_MIN, Math.round(T.routeKeys('grocery', 'r120').len));
+    // ---- 夜间参数 / 报警概率公式（纯函数） ----
+    var P = T.nightAlarmProb;
+    ok('night: isNight 22/0/5 true, 6/21 false', T.isNight(22) && T.isNight(0) && T.isNight(5) && !T.isNight(6) && !T.isNight(21));
+    ok('night: baseline alarm prob 20% (好感60 / 记录0 / 首场 / 安全感80)', Math.abs(P(60, 0, 0, 80) - 0.20) < 1e-9, P(60, 0, 0, 80));
+    ok('night: prob rises when 好感 lower (50 → 30%; 中立 floor 45% at 45)', P(50, 0, 0, 80) > P(60, 0, 0, 80) && Math.abs(P(45, 0, 0, 80) - 0.45) < 1e-9, P(50, 0, 0, 80) + '/' + P(45, 0, 0, 80));
+    ok('night: tier floors 中立45% / 冷淡75% / 敌视100%', P(55, 0, 0, 80) === 0.45 && P(35, 0, 0, 80) >= 0.75 && P(20, 0, 0, 80) === 1, [P(55, 0, 0, 80), P(35, 0, 0, 80), P(20, 0, 0, 80)].join('/'));
+    ok('night: prob rises with 被折腾记录', P(60, 5, 0, 80) > P(60, 0, 0, 80), P(60, 5, 0, 80));
+    ok('night: prob rises with 同一晚连闯 (第2场)', P(45, 0, 1, 80) > P(45, 0, 0, 80), P(45, 0, 1, 80));
+    ok('night: prob rises when 安全感 lower', P(60, 0, 0, 20) > P(60, 0, 0, 80), P(60, 0, 0, 20));
+    ok('night: constants 每晚3场 / 每场3.2秒', T.NIGHT_PARTY_MAX === 3 && T.NIGHT_PARTY_MS === 3200);
+    ok('night: prob rises with 她家不安值 (unrest)', P(60, 0, 0, 80, 24) > P(60, 0, 0, 80, 0), P(60, 0, 0, 80, 24) + ' vs ' + P(60, 0, 0, 80, 0));
   }, 90);
 
   // ---- 每 20ms 采样一次状态（证明走 / 飞 / 糖落地 / 飞行高度） ----
   var lastPicked = 0;
-  samples = { walkGround: 0, balloonAir: 0, jetAir: 0, jetEscape: 0, restCandy: 0, airCandy: 0, scatterAct: 0, trickAct: 0, tauntAct: 0 };
+  samples = { walkGround: 0, balloonAir: 0, jetAir: 0, jetEscape: 0, restCandy: 0, airCandy: 0, scatterAct: 0, trickAct: 0, tauntAct: 0, nightBalloon: 0 };
   var iv = setInterval(function(){
     try {
       var t = performance.now();
@@ -98,6 +112,7 @@ HARNESS = r'''<pre id="pairtest-result" style="display:none"></pre>
       if (YS.act && YS.act.type === 'scatter') samples.scatterAct++;
       if (YS.act && YS.act.type === 'trick') samples.trickAct++;
       if (YS.act && YS.act.type === 'taunt') samples.tauntAct++;
+      if (YS.flight && YS.flight.kind === 'balloon' && T.isNight(h)) samples.nightBalloon++;
       if (YS.pickedTotal > lastPicked) {
         if (YS.aff > 100 || YS.aff < 0) out.push('FAIL aff out of range on pickup');
         if (!raw.some(function(z){ return z.a === '糖' && z.from === '捣蛋鬼'; })) out.push('FAIL pickup without 捣蛋鬼 sugar in raw');
@@ -154,8 +169,51 @@ HARNESS = r'''<pre id="pairtest-result" style="display:none"></pre>
       setTimeout(function(){
         ok('skip(170): day jumped into week 2 & quota reset 0/4', Math.floor((day - 1) / 7) >= 1 && YS.flyUsed === 0, 'day=' + day + ' flyUsed=' + YS.flyUsed + ' flyCd=' + YS.flyCd);
         ok('skip(170): cooldowns cleared', YS.flyCd === 0 && YS.jetCd === 0 && YS.trickCd === 0, YS.flyCd + '/' + YS.jetCd + '/' + YS.trickCd);
-        clearInterval(iv);
-        finish();
+
+        // ---- 夜间：22:00 后夜闯小屋开派对 ----
+        YS.trickCd = 0; YS.flyCd = 0; YS.jetCd = 0; YS.away = 0; YS.visible = true; YS.flight = null; YS.walk = null; YS.act = null; YS.raid = null;
+        var nb = { aff: YS.aff, record: YS.record, mood: v[2], safety: v[4], loss: (typeof loss === 'number' ? loss : null) };
+        var ns = { go: 0, inside: 0, hidden: 0 };
+        var niv = setInterval(function(){
+          if (YS.raid && YS.raid.phase === 'go') ns.go++;
+          if (YS.raid && YS.raid.phase === 'inside') { ns.inside++; if (!YS.visible) ns.hidden++; }
+        }, 20);
+        run = true;
+        skip((22 - h + 24) % 24);
+        run = true;
+        setTimeout(function(){
+          try { clearInterval(niv); } catch (e) {}
+          var ln = YS.lastNight;
+          ok('night: 22:00 tick starts night raid (go→inside→party)', !!ln && ns.go > 0 && ns.inside > 0 && ns.hidden > 0 && YS.nightParty >= 1, 'go=' + ns.go + ' inside=' + ns.inside + ' hidden=' + ns.hidden + ' party=' + YS.nightParty);
+          ok('night: no hot-air balloon at night', !T.canBalloon() && samples.nightBalloon === 0, 'can=' + T.canBalloon() + ' samples=' + samples.nightBalloon);
+          ok('night: logs mention 夜闯 / 报警概率', YS.logs.some(function(l){ return l.s.indexOf('夜闯') >= 0; }) && YS.logs.some(function(l){ return l.s.indexOf('报警概率') >= 0; }));
+          ok('night: panel shows 夜闯小屋开派对 + 报警概率', document.getElementById('ysPanel').textContent.indexOf('夜闯小屋开派对') >= 0 && document.getElementById('ysPanel').textContent.indexOf('报警概率') >= 0);
+          if (ln) {
+            ok('night: verdict = roll < p (consistency)', ln.alarm === (ln.roll < ln.p), 'p=' + ln.p + ' roll=' + ln.roll + ' alarm=' + ln.alarm);
+            ok('night: 好感 −10 per party', YS.aff === nb.aff - 10 * YS.nightParty, 'aff=' + YS.aff + ' np=' + YS.nightParty);
+            ok('night: 不安 +8 per party (unrest)', YS.unrest === 8 * YS.nightParty, 'unrest=' + YS.unrest + ' np=' + YS.nightParty);
+            if (ln.alarm) ok('night: alarm → 警灯 / 喷射背包逃跑 / away', !!YS.siren || YS.away > 0 || (YS.flight && YS.flight.opts && YS.flight.opts.escape) || YS.arrestCd > 0, 'away=' + YS.away + ' flight=' + (YS.flight ? YS.flight.kind : '-') + ' arrestCd=' + YS.arrestCd);
+            else ok('night: no alarm → imp stays visible (roams on)', YS.visible === true, 'visible=' + YS.visible);
+          } else {
+            ok('night: lastNight record present', false, 'no party resolved');
+          }
+          // ---- 确定性分支：强制结算一场屋内派对 ----
+          YS.flight = null; YS.away = 0; YS.walk = null; YS.act = null; YS.visible = false;
+          YS.aff = 60; YS.record = 0; YS.unrest = 0; v[2] = 50;
+          var np0 = YS.nightParty;
+          YS.raid = { phase: 'inside', t0: 0, acc: 0, accN: 0, accB: 0 };
+          T.finishNightParty(performance.now(), 0.99);
+          ok('forced no-alarm: verdict false, aff −10, record +6, back at 小屋门口', YS.lastNight.alarm === false && YS.aff === 50 && YS.record === 6 && YS.visible === true && YS.node === 'home' && YS.nightParty === np0 + 1, 'aff=' + YS.aff + ' rec=' + YS.record + ' vis=' + YS.visible + ' node=' + YS.node);
+          ok('forced no-alarm: 心情 −6 & 不安 +8', v[2] === 44 && YS.unrest === 8, 'mood=' + v[2] + ' unrest=' + YS.unrest);
+          // 敌视 → 概率 100%，掷 50% 也必报警
+          YS.raid = { phase: 'inside', t0: 0, acc: 0, accN: 0, accB: 0 };
+          YS.aff = 15; YS.record = 0; YS.jetCd = 0; YS.flight = null; YS.visible = false; YS.unrest = 8; v[2] = 50;
+          T.finishNightParty(performance.now(), 0.5);
+          ok('forced alarm (敌视): p=100%, verdict true, aff −10 → 5, 心情 −6, 不安 +8', YS.lastNight.p === 1 && YS.lastNight.alarm === true && YS.aff === 5 && v[2] === 44 && YS.unrest === 16, 'p=' + YS.lastNight.p + ' aff=' + YS.aff + ' mood=' + v[2] + ' unrest=' + YS.unrest);
+          ok('forced alarm: 警灯亮 + arrestCd 18 + 喷射背包起飞逃跑', !!YS.siren && YS.arrestCd === 18 && !!YS.flight && YS.flight.kind === 'jetpack' && !!(YS.flight.opts && YS.flight.opts.escape), 'siren=' + !!YS.siren + ' cd=' + YS.arrestCd + ' flight=' + (YS.flight ? YS.flight.kind + ':' + !!(YS.flight.opts && YS.flight.opts.escape) : '-'));
+          clearInterval(iv);
+          finish();
+        }, 10800);
       }, 450);
     } else {
       clearInterval(iv);
@@ -178,8 +236,8 @@ if not browser:
 url = "file:///" + urllib.parse.quote(TMP.replace("\\", "/"), safe=":/")
 try:
     dom = subprocess.run(
-        [browser, "--headless=new", "--disable-gpu", "--virtual-time-budget=26000", "--dump-dom", url],
-        capture_output=True, timeout=120
+        [browser, "--headless=new", "--disable-gpu", "--virtual-time-budget=35000", "--dump-dom", url],
+        capture_output=True, timeout=200
     ).stdout.decode("utf-8", "ignore")
     m = re.search(r'<pre id="pairtest-result"[^>]*>(.*?)</pre>', dom, re.S)
     txt = html.unescape(m.group(1)) if m else "NO RESULT (dom len %d)" % len(dom)
