@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>捣蛋鬼 · 角色小传与核心参数（Demo 版）TM-001</title>
+<meta name="description" content="《过日子》捣蛋鬼 TM-001：一页讲完角色小传、好感度单值模型、追逐平衡与边界口径，用于课堂 demo。">
+<style>
+:root{
+  --ink:#1D2A4A; --paper:#FFF6E4; --card:#FFFDF7;
+  --blue:#2E9BEF; --pink:#F0508C; --yellow:#FFD23F; --purple:#7C5CFF; --orange:#FF8A3D; --cyan:#22B8CF;
+  --red:#E5484D; --green:#2EAD6B; --muted:#6B7590; --line:rgba(29,42,74,.16);
+  --bd:4px solid var(--ink);
+  --sh:5px 6px 0 rgba(29,42,74,.88);
+  --sh-s:3px 3px 0 rgba(29,42,74,.84);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);background:var(--paper);
+  background-image:radial-gradient(rgba(29,42,74,.08) 1.2px, transparent 1.2px);
+  background-size:22px 22px;
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  font-size:14.5px;line-height:1.65;-webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 22px 64px}
+a{color:inherit}
+b,strong{font-weight:800}
+
+/* ---------- 顶栏 ---------- */
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding-bottom:14px;border-bottom:4px dashed var(--ink)}
+.badge{font-size:12px;font-weight:800;letter-spacing:.12em;padding:5px 13px;border-radius:99px;background:var(--ink);color:var(--card);border:3px solid var(--ink)}
+header.top h1{font-size:clamp(20px,2.4vw,26px);margin:0;letter-spacing:.01em}
+header.top h1 small{font-size:.58em;font-weight:700;color:var(--muted);letter-spacing:.06em;margin-left:8px}
+.nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.nav a{text-decoration:none;font-weight:800;font-size:12.5px;padding:6px 12px;border:3px solid var(--ink);border-radius:99px;background:#fff;box-shadow:var(--sh-s);white-space:nowrap}
+.nav a:hover{background:var(--yellow);transform:translate(-1px,-1px)}
+.nav a.pri{background:var(--blue);color:#fff}
+
+/* 吸顶目录 */
+.toc{position:sticky;top:0;z-index:40;display:flex;gap:8px;flex-wrap:wrap;padding:10px 0;background:var(--paper);border-bottom:3px solid var(--ink);margin-bottom:6px}
+.toc a{text-decoration:none;font-size:12.5px;font-weight:800;padding:4px 12px;border-radius:99px;border:2.5px solid var(--ink);background:var(--card)}
+.toc a:hover{background:var(--yellow)}
+.toc a.sub{border-style:dashed;color:var(--muted);border-color:var(--muted)}
+
+/* ---------- Hero ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(320px,.94fr);gap:30px;align-items:center;padding:26px 0 6px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.12em;padding:4px 13px;border-radius:99px;border:3px solid var(--ink);background:var(--yellow);box-shadow:var(--sh-s)}
+.hero h2{font-size:clamp(46px,6.6vw,78px);margin:12px 0 8px;line-height:1.02;letter-spacing:.02em}
+.hero h2 span{display:inline-block;font-size:.26em;font-weight:800;color:var(--muted);letter-spacing:.1em;margin-left:10px;vertical-align:middle}
+.tagline{font-size:clamp(17px,2vw,21px);font-weight:800;margin:0 0 10px;line-height:1.5;text-wrap:balance}
+.lede{color:#3B4A6B;margin:0 0 16px;font-size:14.5px;max-width:58ch}
+.kpis{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.kpi{background:var(--card);border:3px solid var(--ink);border-radius:12px;padding:5px 11px;font-size:12.5px;font-weight:700;box-shadow:var(--sh-s)}
+.kpi b{color:var(--pink);font-size:15px;margin-right:3px;font-variant-numeric:tabular-nums}
+.quote{margin:0;padding:10px 15px;border-left:6px solid var(--pink);background:rgba(255,255,255,.62);font-weight:700;border-radius:0 12px 12px 0}
+.quote small{display:block;font-weight:600;color:var(--muted);font-size:11.5px;letter-spacing:.06em;margin-top:2px}
+
+.stage{display:flex;flex-direction:column;align-items:center}
+.screen{position:relative;border:var(--bd);border-radius:22px;overflow:hidden;background:#1B1D33;box-shadow:7px 8px 0 rgba(29,42,74,.9);aspect-ratio:1/1;width:100%;max-width:420px}
+.screen::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 46%, rgba(86,128,255,.30), transparent 62%), radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px);background-size:auto,18px 18px;pointer-events:none}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.screen .tag{position:absolute;top:12px;left:12px;font-size:11.5px;font-weight:800;letter-spacing:.06em;color:#fff;background:var(--ink);border:2.5px solid #fff;border-radius:99px;padding:3px 10px;max-width:75%}
+.screen .fps{position:absolute;bottom:12px;right:12px;font-size:11px;font-weight:800;letter-spacing:.04em;color:#fff;background:rgba(29,42,74,.82);border-radius:99px;padding:3px 10px;font-variant-numeric:tabular-nums}
+.picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;width:100%;max-width:420px;margin-top:12px}
+.picks button{font-family:inherit;font-weight:800;font-size:12px;padding:5px 3px;border:3px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;box-shadow:2px 2px 0 rgba(29,42,74,.82);white-space:nowrap}
+.picks button:hover{background:#FFF1C2}
+.picks button.on{background:var(--blue);color:#fff}
+.stage .hint{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
+.stage .hint a{font-weight:800;color:var(--ink)}
+
+/* ---------- 区块通用 ---------- */
+section{scroll-margin-top:70px}
+.sec{margin-top:44px}
+.sech{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:18px;border-bottom:4px solid var(--ink)}
+.sech .no{font-size:13px;font-weight:900;letter-spacing:.08em;background:var(--ink);color:var(--card);padding:3px 10px;border-radius:9px;font-variant-numeric:tabular-nums}
+.sech h3{font-size:clamp(21px,2.5vw,27px);margin:0;letter-spacing:.01em}
+.sech .hint{color:var(--muted);font-size:13px;font-weight:600;margin-left:auto}
+
+/* ---------- 01 小传 ---------- */
+.bio{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr);gap:20px;align-items:start}
+.story{background:var(--card);border:var(--bd);border-radius:20px;padding:20px 24px;box-shadow:6px 7px 0 rgba(29,42,74,.88)}
+.story p{margin:0 0 13px}
+.story p:last-child{margin-bottom:0}
+.story p:first-child::first-letter{font-size:2.5em;font-weight:900;color:var(--blue);float:left;line-height:.95;padding:5px 9px 0 0}
+.story .hl{background:linear-gradient(transparent 58%, rgba(255,210,63,.85) 58%);font-weight:800;padding:0 2px}
+.story .note{margin-top:14px;padding-top:10px;border-top:2.5px dashed var(--line);font-size:12px;color:var(--muted);font-weight:600}
+.card{background:var(--card);border:var(--bd);border-radius:20px;padding:16px 18px;box-shadow:var(--sh)}
+.card h4{margin:0 0 10px;font-size:14.5px;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+.card h4::before{content:"";width:11px;height:11px;border-radius:3px;background:var(--pink);border:2.5px solid var(--ink);display:inline-block}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 12px;margin:0;font-size:13px}
+.dl dt{font-weight:800;color:var(--muted);white-space:nowrap}
+.dl dd{margin:0}
+
+/* ---------- 02 参数卡 ---------- */
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.pcard{background:var(--card);border:var(--bd);border-radius:18px;padding:13px 15px 8px;box-shadow:var(--sh);display:flex;flex-direction:column}
+.pcard header{display:flex;align-items:center;gap:9px;margin-bottom:7px;padding-bottom:8px;border-bottom:2.5px dashed rgba(29,42,74,.3)}
+.pcard header i{font-style:normal;width:28px;height:28px;flex:0 0 auto;border-radius:9px;border:2.5px solid var(--ink);display:grid;place-items:center;font-weight:900;font-size:13px;color:#fff}
+.pcard header h4{margin:0;font-size:15px;letter-spacing:.02em}
+.pcard header span{margin-left:auto;font-size:11px;font-weight:800;color:var(--muted);white-space:nowrap}
+.prow{display:flex;gap:9px;align-items:baseline;padding:5px 0;border-bottom:1.5px dotted rgba(29,42,74,.18);font-size:12.8px}
+.prow:last-child{border-bottom:0}
+.prow .pv{flex:0 0 auto;min-width:66px;text-align:right;font-weight:900;font-size:13.5px;color:var(--blue);font-variant-numeric:tabular-nums;white-space:nowrap}
+.prow .pt{flex:1;line-height:1.45}
+.prow .pt b{font-weight:800}
+.prow .pt em{font-style:normal;color:var(--muted)}
+.prow .pt small{font-size:11px;color:var(--muted)}
+.st{display:inline-block;font-size:10px;font-weight:800;padding:0 6px;border-radius:99px;border:2px solid var(--ink);line-height:1.55;white-space:nowrap;vertical-align:1px}
+.st.ok{background:#E8EEF9;color:var(--ink)}
+.st.bal{background:var(--orange);color:#fff}
+.st.one{background:var(--purple);color:#fff}
+.st.new{background:var(--pink);color:#fff}
+.st.warn{background:var(--red);color:#fff}
+
+/* ---------- 03 好感度 ---------- */
+.affwrap{background:var(--card);border:var(--bd);border-radius:20px;padding:18px 22px 18px;box-shadow:6px 7px 0 rgba(29,42,74,.88)}
+.affhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin-bottom:4px}
+.affhead b{font-size:15px}
+.affhead span{font-size:12.5px;color:var(--muted);font-weight:600}
+.affpins{position:relative;height:64px;margin:0 2px}
+.pin{position:absolute;bottom:0;transform:translateX(-50%);text-align:center;font-size:11.5px;font-weight:800;line-height:1.25;white-space:nowrap}
+.pin b{display:inline-block;font-size:13.5px;padding:1px 8px;border-radius:8px;border:2.5px solid var(--ink);background:#fff;font-variant-numeric:tabular-nums}
+.pin.init b{background:var(--blue);color:#fff}
+.pin.d1 b{background:var(--orange);color:#fff}
+.pin.d2 b{background:var(--red);color:#fff}
+.pin small{display:block;font-size:10.5px;color:var(--muted);font-weight:700}
+.pin::after{content:"";display:block;width:0;height:12px;border-left:2.5px dashed var(--ink);margin:0 auto}
+.affbar{display:flex;border:var(--bd);border-radius:14px;overflow:hidden;height:58px}
+.band{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:13.5px;line-height:1.22;min-width:0;text-align:center}
+.band span{font-size:10.5px;font-weight:800;opacity:.95;letter-spacing:.01em;white-space:nowrap}
+.band.dark{color:var(--ink)}
+.affticks{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--muted);margin:5px 3px 0;font-variant-numeric:tabular-nums}
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:14px 0 4px}
+.path .pc{background:#fff;border:2.5px solid var(--ink);border-radius:11px;padding:4px 10px;font-size:12.5px;font-weight:800;line-height:1.35;box-shadow:2px 2px 0 rgba(29,42,74,.8)}
+.path .pc b{font-variant-numeric:tabular-nums}
+.path .pc small{display:block;font-size:10.5px;font-weight:700;color:var(--muted)}
+.path .pc.bad{background:#FFE3E8}
+.path .pc.alarm{background:var(--red);color:#fff}
+.path .pc.alarm small{color:rgba(255,255,255,.92)}
+.path .pc.good{background:#DFF6E8}
+.path .pc.init{background:#DCEEFF}
+.path i{font-style:normal;font-weight:900;color:var(--muted)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.trio .card{padding:13px 15px;box-shadow:var(--sh-s);border-width:3.5px}
+.trio .card p{margin:0;font-size:12.8px;line-height:1.6}
+.trio .card b.t{display:block;font-size:13px;margin-bottom:3px}
+
+/* ---------- 04 追逐 ---------- */
+.flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin-bottom:16px}
+.fstep{flex:1 1 150px;background:var(--card);border:3.5px solid var(--ink);border-radius:14px;padding:8px 11px;box-shadow:3px 3px 0 rgba(29,42,74,.84);min-width:0}
+.fstep b{display:block;font-size:13px;line-height:1.35}
+.fstep span{display:block;font-size:11.5px;color:#3B4A6B;font-weight:600;line-height:1.4}
+.flow i{font-style:normal;font-weight:900;font-size:18px;align-self:center;color:var(--muted)}
+.tablewrap{background:var(--card);border:var(--bd);border-radius:18px;box-shadow:var(--sh);overflow-x:auto;padding:6px 4px 4px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:12.8px}
+th{font-size:11.5px;letter-spacing:.04em;text-align:left;padding:8px 10px;border-bottom:3px solid var(--ink);color:var(--muted);white-space:nowrap}
+td{padding:8px 10px;border-bottom:2px dashed rgba(29,42,74,.16);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.m b{display:block;font-size:13.5px}
+td.m span{font-size:11px;color:var(--muted);font-weight:700;white-space:nowrap}
+td.num{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.num.pos{color:var(--green)}
+td.num.neg{color:var(--red)}
+.speedcell{min-width:210px}
+.speed{position:relative;height:15px;border:2.5px solid var(--ink);border-radius:99px;background:#fff;margin-bottom:4px}
+.speed i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--blue)}
+.speed b{position:absolute;top:-5px;bottom:-5px;width:0;border-left:2.5px dashed var(--ink)}
+.speedcell .sv{font-size:11.5px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.speedcell .sv em{font-style:normal;color:var(--ink)}
+.jd{display:inline-block;font-weight:900;font-size:12px;padding:2px 9px;border-radius:99px;border:2.5px solid var(--ink);white-space:nowrap}
+.jd.catch{background:var(--blue);color:#fff}
+.jd.esc{background:var(--pink);color:#fff}
+td small{display:block;font-size:10.5px;color:var(--muted);font-weight:700;margin-top:2px;white-space:nowrap}
+.legend{font-size:11.5px;color:var(--muted);font-weight:600;margin:8px 4px 0;display:flex;flex-wrap:wrap;gap:4px 16px}
+.notes{margin-top:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.notes .card{padding:12px 15px;box-shadow:var(--sh-s);border-width:3.5px}
+.notes .card p{margin:0;font-size:12.6px;line-height:1.6}
+
+/* ---------- 05 边界 ---------- */
+.zero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.zcard{background:var(--card);border:var(--bd);border-radius:18px;padding:12px 16px 11px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:1px}
+.zcard .z{font-size:40px;font-weight:900;line-height:1;color:var(--pink);font-variant-numeric:tabular-nums}
+.zcard:nth-child(2) .z{color:var(--blue)}
+.zcard:nth-child(3) .z{color:var(--purple)}
+.zcard:nth-child(4) .z{color:var(--orange)}
+.zcard b{font-size:14px}
+.zcard span{font-size:12px;color:var(--muted);font-weight:600;line-height:1.45}
+.duo{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:16px;align-items:start}
+.duo .card{padding:15px 18px}
+.duo .dl{font-size:12.8px}
+.techstats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.techstat{background:#fff;border:2.5px solid var(--ink);border-radius:10px;padding:3px 9px;font-size:12px;font-weight:700;box-shadow:2px 2px 0 rgba(29,42,74,.8)}
+.techstat b{font-size:14px;color:var(--pink);margin-right:3px;font-variant-numeric:tabular-nums}
+.techgroup{margin:8px 0 0;font-size:12.6px;line-height:1.7}
+.techgroup b.k{display:inline-block;font-size:11px;padding:0 7px;border-radius:99px;border:2px solid var(--ink);margin-right:6px;vertical-align:1px}
+.techgroup b.k.new{background:var(--pink);color:#fff}
+.techgroup b.k.chg{background:var(--orange);color:#fff}
+.techgroup .items{color:#3B4A6B;font-weight:600}
+.tinylink{font-size:12px;color:var(--muted);margin-top:10px;font-weight:600}
+.tinylink a{color:var(--ink);font-weight:800}
+
+/* ---------- 06 Demo 动线 ---------- */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.step{background:var(--card);border:var(--bd);border-radius:18px;padding:13px 15px;box-shadow:var(--sh);position:relative}
+.step .t{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.06em;background:var(--ink);color:var(--card);border-radius:99px;padding:2px 9px;font-variant-numeric:tabular-nums;margin-bottom:6px}
+.step b{display:block;font-size:14.5px;margin-bottom:4px}
+.step p{margin:0;font-size:12.6px;line-height:1.6;color:#3B4A6B}
+.step .go{display:inline-block;margin-top:8px;font-size:12px;font-weight:800;text-decoration:none;border-bottom:2px solid var(--pink)}
+.pitch{margin-top:16px;background:var(--ink);color:#fff;border-radius:18px;padding:16px 20px;border:4px solid var(--ink);box-shadow:var(--sh)}
+.pitch h4{margin:0 0 6px;font-size:13px;letter-spacing:.1em;color:var(--yellow);font-weight:900}
+.pitch p{margin:0;font-size:13.6px;line-height:1.8;font-weight:600}
+.pitch p b{color:var(--yellow)}
+.open{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.ocard{background:var(--card);border:3.5px solid var(--ink);border-radius:14px;padding:10px 14px;box-shadow:var(--sh-s);display:flex;gap:10px;align-items:flex-start}
+.ocard .q{flex:0 0 auto;font-size:11px;font-weight:900;background:var(--yellow);border:2.5px solid var(--ink);border-radius:8px;padding:1px 7px;font-variant-numeric:tabular-nums}
+.ocard p{margin:0;font-size:12.6px;line-height:1.6}
+.ocard p b{display:block;font-size:13px}
+
+/* ---------- 页脚 ---------- */
+footer{margin-top:44px;padding-top:16px;border-top:4px dashed var(--ink);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:20px}
+footer h5{margin:0 0 6px;font-size:12.5px;letter-spacing:.08em;color:var(--muted)}
+footer p{margin:0 0 6px;font-size:12.4px;line-height:1.7;color:#3B4A6B}
+footer ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
+footer li{font-size:12.8px}
+footer li a{font-weight:800;text-decoration:none;border-bottom:2px solid rgba(240,80,140,.55)}
+footer li a:hover{background:#FFF1C2}
+footer li em{font-style:normal;color:var(--muted);font-size:11.5px;margin-left:6px}
+.sig{margin-top:22px;font-size:11.5px;color:var(--muted);text-align:center;letter-spacing:.04em}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:1040px){
+  .hero{grid-template-columns:1fr;gap:22px}
+  .stage{order:-1}
+  .screen{max-width:360px}
+  .picks{max-width:360px}
+  .bio{grid-template-columns:1fr}
+  .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .trio,.notes,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .zero{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .duo,footer{grid-template-columns:1fr}
+}
+@media (max-width:680px){
+  .wrap{padding:16px 14px 48px}
+  .pgrid,.trio,.notes,.steps,.zero,.open{grid-template-columns:1fr}
+  .sech .hint{margin-left:0;width:100%}
+  .toc a{padding:3px 9px;font-size:11.5px}
+  .affpins{height:74px}
+  .pin{font-size:10px}
+  .pin small{display:none}
+  .band{font-size:11px}
+  .band span{font-size:9px;letter-spacing:0}
+  .story{padding:16px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <span class="badge">《过日子》· 角色档案 · DEMO 版</span>
+  <h1>捣蛋鬼 · 角色小传与核心参数 <small>TM-001 · 一页讲完</small></h1>
+  <nav class="nav">
+    <a class="pri" href="捣蛋鬼_角色姿势模组.html">姿势模组 demo ↗</a>
+    <a href="捣蛋鬼角色包_v5_参数化设定表.xlsx">v5 设定表 ↗</a>
+  </nav>
+</header>
+
+<nav class="toc">
+  <a href="#bio">01 小传</a>
+  <a href="#params">02 核心参数</a>
+  <a href="#aff">03 好感一条线</a>
+  <a href="#chase">04 追逐平衡</a>
+  <a href="#edge">05 边界与口径</a>
+  <a href="#demo">06 Demo 动线</a>
+  <a class="sub" href="捣蛋鬼_小镇交互测试台.html">交互测试台 ↗</a>
+  <a class="sub" href="捣蛋鬼_角色小传_v5_演示文本.txt">文字版 v5</a>
+</nav>
+
+<!-- ===================== HERO ===================== -->
+<section class="hero">
+  <div class="hero-txt">
+    <span class="eyebrow">TM-001 / BUG-001 · 活体 BUG · 派对大师</span>
+    <h2>捣蛋鬼<span>Troublemaker</span></h2>
+    <p class="tagline">它没有家，也不借住；上一秒还在路口，下一秒就刷在谁家房顶。</p>
+    <p class="lede">《过日子》里自己长出来的一段「未定义行为」：不睡觉、不打工、不吃喝、不借住；随机出现、随机消失，偶尔闯进别人家开派对，白天把整条街的规则当建议。</p>
+    <div class="kpis">
+      <span class="kpi"><b>0</b>消耗原料 / 库存 / 资金 / 食物</span>
+      <span class="kpi"><b>60</b>好感度初始（单值 0–100）</span>
+      <span class="kpi"><b>−24</b>一次专属恶作剧</span>
+      <span class="kpi"><b>8 步</b>追逐超时飞走</span>
+      <span class="kpi"><b>10</b>角色行动槽位（9 + 1 预留）</span>
+      <span class="kpi"><b>16×8</b>帧循环动画 / 套</span>
+    </div>
+    <blockquote class="quote">「关押不算搬家，反正我也没有家。」
+      <small>—— 翻窗逃狱时写在系统日志里的一句话</small>
+    </blockquote>
+  </div>
+
+  <div class="stage">
+    <div class="screen">
+      <canvas id="cv" width="960" height="960" aria-label="捣蛋鬼循环动画预览"></canvas>
+      <div class="tag" id="stag">滑板 · 礼炮巡游</div>
+      <div class="fps" id="sfps">12 fps · 16 帧循环</div>
+    </div>
+    <div class="picks" id="picks"></div>
+    <div class="hint">点小按钮切换 8 套循环动作 · 逐帧 / 拆件 / 精灵图见 <a href="捣蛋鬼_角色姿势模组.html">姿势模组页</a></div>
+  </div>
+</section>
+
+<!-- ===================== 01 小传 ===================== -->
+<section class="sec" id="bio">
+  <div class="sech">
+    <span class="no">01</span>
+    <h3>角色小传</h3>
+    <span class="hint">它从哪来 · 怎么活 · 怎么跟人相处（v5 口径）</span>
+  </div>
+
+  <div class="bio">
+    <article class="story">
+      <p>它叫捣蛋鬼，Troublemaker，档案编号 TM-001。镇上没有它的户口——它不住房子，也不在谁家的相册里；按系统日志的说法，它是《过日子》自己长出来的一段「未定义行为」。某天早上，路牌全被换了方向，杂货铺的价签贴到了天花板上，而它正蹲在路口，往一只塞满贴纸、小铃铛和彩带礼炮的行李箱里翻糖。</p>
+      <p>它没有家，也不借住。入夜以后，它不会回谁家的沙发——上一秒还在路口往礼炮里塞彩纸，下一秒就原地消失，再随机刷在镇子的另一头，或者谁的房顶、烟囱和后院。<span class="hl">它不睡觉、不吃喝、不打工、不领工资，也不占社区一件原料、一口粮</span>，这是它唯一守的规矩。它的时间只有两种状态：随机出现，或者随机消失；身体和座驾每 3–5 步换一轮，8 种身体配 8 种载具，兔耳骑独轮车、企鹅坐甜甜圈，脚掌永远锁在地上，过河只走那 4 座桥，从不瞬移。偶尔它也会随机闯进某户人家开派对：房主好感 ≥60 就认了，当作被请了一回客；21–59 只觉得被打扰，记上一笔。</p>
+      <p>它嘴很损，但不害人。它的全部本事都算「特殊技能」：撒糖、空投礼包、放礼炮、螺旋冲刺、热气球起飞、喷气背包，往别人的歌单末尾追加 47 首安可。它整蛊的对象不限于玩家，居民也会被牵连，但只被动地困扰、吐槽、投诉和报警——不结伙，不动手。每个居民心里只有一杆秤：好感度 0–100，初始 60；被整一次 −24，路过被蹭 −5，帮它收拾 +8，好好劝一句 +3，不管它每步 +1。掉到 0–20 又在 1 格内被整蛊，居民才会 🚨 报警；执法者 1 步内接单，乘载具携警械出门，2 格内锁定、263.25 px/s 冲刺，贴脸 60 px 就抓，8 步抓不到它才起飞溜走。抓进警署关 4 步，剩 2 步时它踩着喷气背包翻窗走人，日志只留一句：「关押不算搬家，反正我也没有家。」</p>
+      <div class="note">口径：v5 最新参数（单值好感 0–100、随机出现 / 随机消失、不借住不睡觉不打工、短爆发追逐）。本页、v5 设定表与小镇交互测试台已统一到 v5，早期版本的借住、作息、双值与整步满速设定全部淘汰。</div>
+    </article>
+
+    <aside class="card">
+      <h4>档案卡</h4>
+      <dl class="dl">
+        <dt>编号</dt><dd>TM-001（BUG-001）</dd>
+        <dt>定位</dt><dd>活体 BUG · 友好单位 · 不加入阵营</dd>
+        <dt>住所</dt><dd>无家 · 晚上不住、不借住；随机出现 / 消失</dd>
+        <dt>外形</dt><dd>蓝色尖簇绒毛、独眼竖瞳、粉黄派对帽、粉腮红；常抱彩带礼炮</dd>
+        <dt>随身</dt><dd>行李箱、贴纸、小铃铛、彩带礼炮、糖果</dd>
+        <dt>身体 ×8</dt><dd>兔 / 企鹅 / 鼹鼠 / 马 / 龟 / 猫头鹰 / 蟹 / 小屋</dd>
+        <dt>载具 ×8</dt><dd>独轮车 / 小丑三轮车 / 弹簧高跷 / 泡泡滑板车 / 甜甜圈滚轮 / 摇摆木马 / 气球吊椅 / 亲自走路（另：热气球、喷气背包）</dd>
+        <dt>性格</dt><dd>顽皮、好奇、话多；把规则当建议</dd>
+        <dt>守的规矩</dt><dd>不结伙、不害人、不改公共库存、不删别人存档</dd>
+        <dt>台词风格</dt><dd>冷幽默、假装系统播报</dd>
+      </dl>
+    </aside>
+  </div>
+</section>
+
+<!-- ===================== 02 核心参数 ===================== -->
+<section class="sec" id="params">
+  <div class="sech">
+    <span class="no">02</span>
+    <h3>核心参数 · 一屏速查</h3>
+    <span class="hint">摘自 v5《02 参数总表》P01–P74，挑演示最常用的 36 条</span>
+  </div>
+
+  <div class="pgrid">
+
+    <div class="pcard">
+      <header><i style="background:#1D2A4A">A</i><h4>时空与舞台</h4><span>系统基线</span></header>
+      <div class="prow"><span class="pv">24 步</span><span class="pt"><b>每日</b> · 1 步 = 1 小时（<em>P64 P65</em>）</span></div>
+      <div class="prow"><span class="pv">120 px</span><span class="pt"><b>1 格</b> · 世界 3840×2160</span></div>
+      <div class="prow"><span class="pv">8 / 8 / 8</span><span class="pt"><b>视野 / 注意带宽 / 记忆</b>（<em>P61–P63</em>）</span></div>
+      <div class="prow"><span class="pv">1 格</span><span class="pt"><b>互动半径</b> 120 px；路过扰动 <b>1.5 格</b> 180 px</span></div>
+      <div class="prow"><span class="pv">9 + 10</span><span class="pt"><b>9 名角色</b>（执法者 + 8 名居民）· <b>10 个</b>行动槽位（9 已实现 + 1 预留）</span></div>
+      <div class="prow"><span class="pv">随机刷新</span><span class="pt"><b>随机出现 / 随机消失</b> · 每日 1 次入场 + 1 次离场（无固定家）</span></div>
+    </div>
+
+    <div class="pcard">
+      <header><i style="background:var(--blue)">B</i><h4>移动与脱身</h4><span>短爆发模型</span></header>
+      <div class="prow"><span class="pv">170 px/s</span><span class="pt"><b>常规移动</b> · 沿路网 Dijkstra，过 4 桥，不瞬移</span></div>
+      <div class="prow"><span class="pv">×2.4 · 2.4 s</span><span class="pt"><b>螺旋冲刺</b> <span class="st bal">平衡后</span></span></div>
+      <div class="prow"><span class="pv">×1.35 · 3 s</span><span class="pt"><b>快速起飞</b> <span class="st bal">平衡后</span></span></div>
+      <div class="prow"><span class="pv">×1.55 · 4 s</span><span class="pt"><b>喷气背包</b> <span class="st bal">平衡后</span></span></div>
+      <div class="prow"><span class="pv">×2.6 · 3 s</span><span class="pt"><b>高速乱飞</b> <span class="st bal">平衡后</span></span></div>
+      <div class="prow"><span class="pv">3 步</span><span class="pt"><b>特殊移动冷却</b> · 每 3 步最多开 1 次爆发</span></div>
+      <div class="prow"><span class="pv">96 / 112</span><span class="pt"><b>抬升 px</b> · 热气球 / 喷气背包（纯表现）</span></div>
+      <div class="prow"><span class="pv">3–5 步</span><span class="pt"><b>换身体 / 换载具</b> · 单形态最长 10 步</span></div>
+    </div>
+
+    <div class="pcard">
+      <header><i style="background:var(--pink)">C</i><h4>产出与物品</h4><span>好感单位：+1 = 拾取/收礼</span></header>
+      <div class="prow"><span class="pv">22 颗/次</span><span class="pt"><b>糖果</b> · 3 次/日 · 落地 6 秒 · 拾取 +1</span></div>
+      <div class="prow"><span class="pv">1 个/次</span><span class="pt"><b>礼包</b> · 2 次/日 · 同屏 8 · 落地 32 秒 · 收礼 +2</span></div>
+      <div class="prow"><span class="pv">10 颗 + 1/6</span><span class="pt"><b>开礼包</b> · 6 种惊喜各 1/6（空礼盒 −3）</span></div>
+      <div class="prow"><span class="pv">2 次/日</span><span class="pt"><b>彩带礼炮 / 彩纸</b> · 礼炮 +1，彩纸纯表现</span></div>
+      <div class="prow"><span class="pv">3 个/次</span><span class="pt"><b>南瓜</b> · 1 次/日（仅万圣节）· +1，可作早餐店原料</span></div>
+      <div class="prow"><span class="pv">1 棵/日</span><span class="pt"><b>圣诞树</b> · 上限 5 棵 · 存 5 日 · +1</span></div>
+    </div>
+
+    <div class="pcard">
+      <header><i style="background:var(--purple)">D</i><h4>好感度（单值 0–100）</h4><span>单值模型</span></header>
+      <div class="prow"><span class="pv">60</span><span class="pt"><b>初始好感</b> · 9 名角色统一 <span class="st one">单值化</span></span></div>
+      <div class="prow"><span class="pv">−24</span><span class="pt"><b>专属恶作剧</b> · 冷却 24 步，记录持续 10 步</span></div>
+      <div class="prow"><span class="pv">−5</span><span class="pt"><b>路过扰动</b> · 1.5 格内；站着不动为 0</span></div>
+      <div class="prow"><span class="pv">+8 / +3</span><span class="pt"><b>帮它收拾 / 口头劝和</b></span></div>
+      <div class="prow"><span class="pv">+1 / 步</span><span class="pt"><b>自然回升</b> · 封顶回到 60</span></div>
+      <div class="prow"><span class="pv">+3 / −4</span><span class="pt"><b>派对</b> · 好感 ≥60 接受 +3；21–59 视为打扰 −4</span></div>
+      <div class="prow"><span class="pv">5 档</span><span class="pt"><b>80+ 亲近</b> / 60–79 友好 / 41–59 中立 / 21–40 冷淡投诉 / 0–20 敌视报警</span></div>
+    </div>
+
+    <div class="pcard">
+      <header><i style="background:var(--orange)">E</i><h4>报警 → 追逐 → 抓捕</h4><span>S0–S9 状态机</span></header>
+      <div class="prow"><span class="pv">0–20</span><span class="pt"><b>报警门槛</b> · 且居民在 1 格内被整蛊 <span class="st one">单值化</span></span></div>
+      <div class="prow"><span class="pv">1 步</span><span class="pt"><b>执法者接单</b> · 接收并同意 <span class="st new">新增</span></span></div>
+      <div class="prow"><span class="pv">195 px/s</span><span class="pt"><b>载具速度</b> · 步行 150 ×1.3 <span class="st bal">待确认</span></span></div>
+      <div class="prow"><span class="pv">2 格</span><span class="pt"><b>检索范围</b> 240 px 内锁定 <span class="st new">新增</span></span></div>
+      <div class="prow"><span class="pv">263.25</span><span class="pt"><b>锁定冲刺 px/s</b> · 载具 195 ×1.35</span></div>
+      <div class="prow"><span class="pv">0.5 格</span><span class="pt"><b>贴脸抓捕</b> 60 px · 脱锁阈值 180 px</span></div>
+      <div class="prow"><span class="pv">8 步</span><span class="pt"><b>追逐超时飞走</b> · 步内追逐 60 秒</span></div>
+      <div class="prow"><span class="pv">4 / 2 / 18</span><span class="pt"><b>关押 / 剩 2 步逃狱 / 冷却 18 步</b></span></div>
+    </div>
+
+    <div class="pcard">
+      <header><i style="background:var(--cyan)">F</i><h4>边界与实现</h4><span>行动单 8 字段</span></header>
+      <div class="prow"><span class="pv">0</span><span class="pt"><b>消耗原料值 / 个人库存 / 资金 / 食物</b></span></div>
+      <div class="prow"><span class="pv">8 字段</span><span class="pt"><b>统一行动单</b> · 引擎校验结算</span></div>
+      <div class="prow"><span class="pv">红线</span><span class="pt"><b>不改公共库存 / 不建永久建筑 / 不结伙 / 不删存档</b></span></div>
+      <div class="prow"><span class="pv">12 项</span><span class="pt"><b>技术评估</b> · 新增 7 · 需改 5；难度 低 6 / 中 6 / 高 0</span></div>
+      <div class="prow"><span class="pv">1 项</span><span class="pt"><b>强依赖</b> · NPC 自动拾取结算（Q02）</span></div>
+      <div class="prow"><span class="pv">开篇 ×1</span><span class="pt"><b>馈赠</b> · 石料 +30、木材 +30（不扣公共库存）</span></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ===================== 03 好感度一条线 ===================== -->
+<section class="sec" id="aff">
+  <div class="sech">
+    <span class="no">03</span>
+    <h3>好感度一条线</h3>
+    <span class="hint">一个 0–100 的数，决定态度、派对、投诉与报警</span>
+  </div>
+
+  <div class="affwrap">
+    <div class="affhead"><b>居民好感度 A（0–100）</b><span>初始 60 · 每步 +1 自然回升（封顶 60）· 往低走才报警，往高走才亲近</span></div>
+
+    <div class="affpins">
+      <div class="pin d2" style="left:12%"><b>12</b><small>两次恶作剧后</small></div>
+      <div class="pin d1" style="left:36%"><b>36</b><small>一次恶作剧后</small></div>
+      <div class="pin init" style="left:60%"><b>60</b><small>初始</small></div>
+    </div>
+
+    <div class="affbar">
+      <div class="band" style="background:var(--red)">0–20<span>敌视 · 报警</span></div>
+      <div class="band" style="background:var(--orange)">21–40<span>冷淡 · 投诉</span></div>
+      <div class="band dark" style="background:var(--yellow)">41–59<span>中立</span></div>
+      <div class="band" style="background:var(--blue)">60–79<span>友好</span></div>
+      <div class="band" style="background:var(--purple)">80–100<span>亲近</span></div>
+    </div>
+    <div class="affticks"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
+
+    <div class="path">
+      <span class="pc init">初始 <b>60</b></span><i>→</i>
+      <span class="pc bad">专属恶作剧 <b>−24</b></span><i>→</i>
+      <span class="pc"><b>36</b> · 冷淡档<small>记投诉 · 拒绝派对</small></span><i>→</i>
+      <span class="pc bad">再 <b>−24</b></span><i>→</i>
+      <span class="pc alarm"><b>12</b> · 敌视档<small>0–20 且 1 格内被整蛊 → 🚨 报警</small></span><i>→</i>
+      <span class="pc good">不搭理 <b>+1</b> / 步</span><i>→</i>
+      <span class="pc"><b>48 步</b>回满 60</span>
+    </div>
+
+    <div class="trio">
+      <div class="card">
+        <b class="t">为什么合并成一个数</b>
+        <p>v5 只保留好感度一个数值：不用第二套「困扰」值，阈值只写一套，往低走才报警，往高走才亲近，档位只随这一个值变，玩家一眼看懂。</p>
+      </div>
+      <div class="card">
+        <b class="t">一个数管四件事</b>
+        <p>对话与气泡档位；派对（≥60 接受 +3，21–59 视为打扰 −4）；投诉（≤40 记投诉）；报警与岗位停滞（0–20 且 1 格内被整蛊 🚨，≤20 岗位停滞 2 步）。</p>
+      </div>
+      <div class="card">
+        <b class="t">代码只动四处</b>
+        <p><b>botherNpc</b> → affinity −24；<b>sootheNpc</b> → +8 / 劝和 +3；<b>tick</b> → 每步 +1 封顶 60；<b>rollArrest</b> → 判定「0–20 + 1 格内被整蛊」。整个系统只需维护 affinity 一个字段。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 04 追逐平衡 ===================== -->
+<section class="sec" id="chase">
+  <div class="sech">
+    <span class="no">04</span>
+    <h3>追逐平衡 · 为什么执法者抓得到</h3>
+    <span class="hint">短爆发 + 锁定冲刺 + 贴脸即抓，5 种模式 3 种必抓</span>
+  </div>
+
+  <div class="flow">
+    <div class="fstep"><b>🚨 居民报警</b><span>好感 0–20 · 1 格内被整蛊</span></div><i>→</i>
+    <div class="fstep"><b>执法者接单</b><span>1 步内接收并同意</span></div><i>→</i>
+    <div class="fstep"><b>载具出动</b><span>195 px/s · 目标取前方 1 格</span></div><i>→</i>
+    <div class="fstep"><b>2 格锁定</b><span>240 px 内 · 冲刺 263.25 px/s</span></div><i>→</i>
+    <div class="fstep"><b>贴脸抓捕</b><span>0.5 格 = 60 px 直接抓</span></div><i>→</i>
+    <div class="fstep"><b>8 步超时飞走</b><span>关 4 步 · 剩 2 步逃狱 · 冷却 18 步</span></div>
+  </div>
+
+  <div class="tablewrap">
+    <table>
+      <thead>
+        <tr>
+          <th>捣蛋鬼模式</th>
+          <th>爆发速度（px/s）</th>
+          <th>爆发内距离变化</th>
+          <th>整步平均相对速度</th>
+          <th>判定</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="m"><b>常规移动</b><span>170 px/s · 全程</span></td>
+          <td class="speedcell">
+            <div class="speed"><i style="width:37.8%"></i><b style="left:58.5%"></b></div>
+            <div class="sv">170 px/s</div>
+          </td>
+          <td class="num">—</td>
+          <td class="num neg">−93.3</td>
+          <td><span class="jd catch">必抓</span><small>贴脸或 8 步内</small></td>
+        </tr>
+        <tr>
+          <td class="m"><b>螺旋冲刺</b><span>×2.4 · 2.4 秒</span></td>
+          <td class="speedcell">
+            <div class="speed"><i style="width:90.7%;background:var(--pink)"></i><b style="left:58.5%"></b></div>
+            <div class="sv">408 px/s · <em>比锁定 +144.75</em></div>
+          </td>
+          <td class="num pos">+347.4 px</td>
+          <td class="num neg">−83.7</td>
+          <td><span class="jd esc">可脱锁</span><small>冷却就绪 且 未贴脸</small></td>
+        </tr>
+        <tr>
+          <td class="m"><b>快速起飞</b><span>×1.35 · 3 秒</span></td>
+          <td class="speedcell">
+            <div class="speed"><i style="width:51%;background:var(--orange)"></i><b style="left:58.5%"></b></div>
+            <div class="sv">229.5 px/s · <em>比锁定 −33.75</em></div>
+          </td>
+          <td class="num neg">−101.3 px</td>
+          <td class="num neg">−90.3</td>
+          <td><span class="jd catch">必抓</span><small>反而被拉近 101 px</small></td>
+        </tr>
+        <tr>
+          <td class="m"><b>喷气背包</b><span>×1.55 · 4 秒</span></td>
+          <td class="speedcell">
+            <div class="speed"><i style="width:58.6%;background:var(--yellow)"></i><b style="left:58.5%"></b></div>
+            <div class="sv">263.5 px/s · <em>比锁定 +0.25</em></div>
+          </td>
+          <td class="num">+1.0 px</td>
+          <td class="num neg">−87.0</td>
+          <td><span class="jd catch">必抓</span><small>与锁定冲刺基本持平</small></td>
+        </tr>
+        <tr>
+          <td class="m"><b>高速乱飞</b><span>×2.6 · 3 秒</span></td>
+          <td class="speedcell">
+            <div class="speed"><i style="width:98.2%;background:var(--red)"></i><b style="left:58.5%"></b></div>
+            <div class="sv">442 px/s · <em>比锁定 +178.75</em></div>
+          </td>
+          <td class="num pos">+536.3 px</td>
+          <td class="num neg">−79.7</td>
+          <td><span class="jd esc">可脱锁</span><small>最强 · 仍需冷却就绪 + 未贴脸</small></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="legend">
+    <span>条形上限 450 px/s ｜ 虚线 = 执法者锁定冲刺 263.25 px/s</span>
+    <span>整步平均相对速度 = 60 秒步内均值，负 = 被追近（5 种全部为负）</span>
+    <span>脱锁阈值 = 2 格 − 0.5 格 = 180 px</span>
+  </div>
+
+  <div class="notes">
+    <div class="card"><p><b>判定顺序：</b>每步先判贴脸（D ≤ 60 px 直接抓）→ 再判爆发窗口能否拉开 &gt; 180 px → 最后按 195 px/s 继续追；步内 60 秒。</p></div>
+    <div class="card"><p><b>3 必抓 / 2 可脱：</b>常规、快速起飞、喷气背包必被抓；螺旋与高速乱飞只在「爆发冷却就绪 + 开局没被贴脸」时脱得掉，冷却 3 步内必被抓。</p></div>
+    <div class="card"><p><b>为什么是短爆发：</b>特殊移动只在 2.4–4 秒内爆发，之后进入 3 步冷却；配合贴脸即抓，执法者不会永远追不上，抓捕率稳定在可控范围。</p></div>
+  </div>
+</section>
+
+<!-- ===================== 05 边界与口径 ===================== -->
+<section class="sec" id="edge">
+  <div class="sech">
+    <span class="no">05</span>
+    <h3>边界与口径</h3>
+    <span class="hint">四个 0 · 九列总表摘录 · 技术实现评估</span>
+  </div>
+
+  <div class="zero">
+    <div class="zcard"><div class="z">0</div><b>消耗原料值</b><span>凭空生成，不占社区原料与公共库存</span></div>
+    <div class="zcard"><div class="z">0</div><b>个人库存</b><span>产出全进世界，可被居民与早餐店使用</span></div>
+    <div class="zcard"><div class="z">0</div><b>资金</b><span>初始 0 币；不打工、不交易、不领工资</span></div>
+    <div class="zcard"><div class="z">0</div><b>消耗食物</b><span>不吃、不喝、不睡觉，不占小吃街摊位</span></div>
+  </div>
+
+  <div class="duo">
+    <div class="card">
+      <h4>R007 九列总表摘录（对齐老师原表）</h4>
+      <dl class="dl">
+        <dt>编号 / 角色</dt><dd>R007 · 捣蛋鬼</dd>
+        <dt>道具</dt><dd>行李箱、贴纸、小铃铛、彩带礼炮；热气球、喷气背包；载具 8 种（独轮车 / 小丑三轮车 / 弹簧高跷 / 泡泡滑板车 / 甜甜圈滚轮 / 摇摆木马 / 气球吊椅 / 亲自走路）</dd>
+        <dt>物品</dt><dd>糖果 / 礼包 / 空礼盒 / 彩带礼炮 / 彩纸 / 南瓜 / 圣诞树（数量与好感在表内为公式，引用参数总表联动）</dd>
+        <dt>动作</dt><dd>常规移动（随机出现/离场、换装换载具）+ 10 槽位专属恶作剧 + 撒糖 / 礼包 / 礼炮 / 派对 / 冲刺 / 飞行</dd>
+        <dt>消耗原料值</dt><dd>0</dd>
+        <dt>生产原料值</dt><dd>0（自身速度、倍率与抬升见参数表）</dd>
+        <dt>资金</dt><dd>0（开篇一次性馈赠：石料 +30、木材 +30，不扣公共库存）</dd>
+        <dt>消耗食物</dt><dd>0 份/天</dd>
+      </dl>
+      <div class="tinylink">完整公式版见 <a href="捣蛋鬼角色包_v5_参数化设定表.xlsx">v5 设定表 · 01 角色总表</a>；只贴 R007 用 <a href="捣蛋鬼_角色总表_v5_Figma粘贴.tsv">v5 Figma 粘贴 TSV</a>。</div>
+    </div>
+
+    <div class="card">
+      <h4>技术实现评估（T01–T12）</h4>
+      <div class="techstats">
+        <span class="techstat"><b>12</b>项</span>
+        <span class="techstat"><b>7</b>新增</span>
+        <span class="techstat"><b>5</b>需改</span>
+        <span class="techstat">难度 <b>低 6</b> / 中 6 / 高 0</span>
+      </div>
+      <div class="techgroup"><b class="k new">新增 7</b><span class="items">物品分类参数化 · 执法者接单/同意 · 载具+警械出动 · 贴脸抓捕与爆发脱锁 · 8 步超时飞走 · 状态位热更新 · 参数热更新。</span></div>
+      <div class="techgroup"><b class="k chg">需改 5</b><span class="items">好感单值结算 · 10 槽位逐个实现 · 报警触发 · 特殊移动改短爆发（burst_timer + 3 步冷却）· 困扰并入好感度。</span></div>
+      <div class="techgroup"><b class="k ok" style="background:#E8EEF9">结论</b><span class="items">全部可落在角色包内，不改老师统一网页引擎核心：仍走 8 字段行动单；报警追逐 FSM 挂在捣蛋鬼与执法者本地 tick；flags 位掩码 bit0–bit10 + ext 预留。</span></div>
+      <div class="tinylink">唯一强依赖：NPC 自动拾取糖果 / 礼包的结算入口（需老师网页提供，或允许角色包内自行判定）。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 06 Demo 动线 ===================== -->
+<section class="sec" id="demo">
+  <div class="sech">
+    <span class="no">06</span>
+    <h3>Demo 动线 · 3 分钟讲完</h3>
+    <span class="hint">照着点就行 · 每步只讲一个点</span>
+  </div>
+
+  <div class="steps">
+    <div class="step">
+      <span class="t">0:00 – 0:40</span>
+      <b>它是谁</b>
+      <p>停在本页顶部：念一句定位，指右侧循环动画，点两个动作按钮。强调「无家、不借住、不睡觉、不打工、整蛊不限于玩家、随机出现随机消失」。</p>
+      <a class="go" href="#bio">→ 小传</a>
+    </div>
+    <div class="step">
+      <span class="t">0:40 – 1:40</span>
+      <b>它长什么样、怎么动</b>
+      <p>打开姿势模组：8 套循环动作逐套点；16 帧/套，手臂摆动、眨眼、瞳孔、嘴部张合都烘进去了，引擎侧是一张 4×4 精灵图。</p>
+      <a class="go" href="捣蛋鬼_角色姿势模组.html">→ 姿势模组页</a>
+    </div>
+    <div class="step">
+      <span class="t">1:40 – 2:40</span>
+      <b>它怎么被管住</b>
+      <p>回到本页：好感一条线（60 → 36 → 12 → 🚨）→ 追逐链路与速度表（3 种必抓、2 种要卡冷却）→ 四个 0。</p>
+      <a class="go" href="#aff">→ 好感一条线</a>
+    </div>
+    <div class="step">
+      <span class="t">2:40 – 3:00</span>
+      <b>边界与待确认</b>
+      <p>只改自身与表现层：不结伙、不改公共库存、不删存档；收尾只提 3 件待确认：产出归属、NPC 自动拾取、追逐参数拍板。</p>
+      <a class="go" href="#open">→ 待确认</a>
+    </div>
+  </div>
+
+  <div class="pitch">
+    <h4>30 秒电梯版（可直接背）</h4>
+    <p>捣蛋鬼是《过日子》里的活体 BUG：<b>无家、不借住、不睡觉、不打工、不吃喝</b>，随机出现、随机消失；所有技能都是特殊技能，<b>整蛊对象不限于玩家</b>，但居民只被动困扰、吐槽、投诉、报警，绝不结伙。居民只有一个 <b>0–100 的好感度</b>：初始 60，被整一次 −24，不管它每步 +1；掉到 20 以下又在 1 格内被整蛊才报警。执法者 1 步接单、2 格锁定、263 px/s 冲刺，<b>8 步抓不到才飞走</b>。它不改公共库存、不结伙、不删存档；8 套 16 帧循环动画已经烘好，可以直接进引擎。</p>
+  </div>
+
+  <div class="open" id="open">
+    <div class="ocard"><span class="q">Q01</span><p><b>产出物与 R008 音乐剧演员重合</b>糖果 / 礼炮 / 圣诞树 / 礼盒两边都有，需要老师定归谁产出，或确认共用同一套好感口径。</p></div>
+    <div class="ocard"><span class="q">Q02</span><p><b>居民自动拾取还没接</b>表里写了居民拾取 +1 / 收礼 +2，但现有可玩实现里只有玩家能点击拾取，需确认是否补居民自动拾取。</p></div>
+    <div class="ocard"><span class="q">Q04 · Q08</span><p><b>追逐参数待拍板</b>步行 150、载具 ×1.3、锁定 ×1.35、检索 2 格、抓捕 0.5 格、8 步超时、步冷却 3 步；第一版实现后建议跑 240 步回归校准抓捕率。</p></div>
+    <div class="ocard"><span class="q">Q06</span><p><b>第 10 个行动槽位</b>现有 9 个角色（执法者 + 8 名居民）占 S3-01–S3-09；第 10 槽留空给新角色，或确认第 10 个目标是谁。</p></div>
+  </div>
+</section>
+
+<footer>
+  <div>
+    <h5>口径说明</h5>
+    <p>v5 唯一真相是 <b>《02 参数总表》P01–P74</b>：其余 7 张表（含 01 角色总表）全部用公式引用它，改一个值就联动。本页是速查镜像，演示够用；正式数值以 xlsx 为准，改表后本页数字需同步。</p>
+    <p>本页、v5 设定表、演示文本与交互测试台统一使用 v5 最新参数。早期版本（v1.x–v2.6 网页、旧版文本、v3 / v4 表）已停用，并存档到 <code>_旧版归档/</code>，不再作为口径依据。</p>
+  </div>
+  <div>
+    <h5>相关文件（同目录，可直接点开）</h5>
+    <ul>
+      <li><a href="捣蛋鬼_角色姿势模组.html">捣蛋鬼_角色姿势模组.html</a><em>8 套循环动画 · 逐帧 · 拆件 175 件 · 精灵图下载</em></li>
+      <li><a href="捣蛋鬼角色包_v5_参数化设定表.xlsx">捣蛋鬼角色包_v5_参数化设定表.xlsx</a><em>8 张表 · 参数总表 / 好感单值 / 追逐逻辑 / 技术评估</em></li>
+      <li><a href="捣蛋鬼_角色总表_v5_Figma粘贴.tsv">捣蛋鬼_角色总表_v5_Figma粘贴.tsv</a><em>R007 九列，粘回老师总表用</em></li>
+      <li><a href="捣蛋鬼_角色小传_v5_演示文本.txt">捣蛋鬼_角色小传_v5_演示文本.txt</a><em>本页文字版，可复制进 PPT</em></li>
+      <li><a href="捣蛋鬼_小镇交互测试台.html">捣蛋鬼_小镇交互测试台.html</a><em>小镇交互触发测试台 · 实时演示 做什么 / 说什么 / 条件 / 结果</em></li>
+    </ul>
+  </div>
+</footer>
+
+<div class="sig">TM-001 捣蛋鬼 · 角色小传与核心参数（Demo 版）· 2026-12-24 · 8 套 × 16 帧循环动画 / 480×480 透明帧</div>
+
+</div>
+
+<script>
+(function () {
+  var ANIMS = [
+    { id: 'skate_party',     name: '滑板 · 礼炮巡游', fps: 12 },
+    { id: 'halloween_skate', name: '万圣夜 · 月光滑板', fps: 12 },
+    { id: 'balloon',         name: '热气球 · 升空摇摆', fps: 12 },
+    { id: 'jetpack',         name: '喷气背包 · 冲刺', fps: 14 },
+    { id: 'trick_or_treat',  name: '万圣讨糖 · 蹦跳', fps: 12 },
+    { id: 'unicycle',        name: '独轮车 · 摇摆平衡', fps: 12 },
+    { id: 'donut',           name: '甜甜圈 · 蹦床弹跳', fps: 12 },
+    { id: 'lollipop',        name: '舔棒棒糖 · 滑行', fps: 12 }
+  ];
+  var SHORT = ['滑板礼炮', '万圣滑板', '热气球', '喷气背包', '讨糖', '独轮车', '甜甜圈', '棒棒糖'];
+  var BASE = '捣蛋鬼_循环动画/sheets/';
+  var CELL = 480, SIZE = 960, COUNT = 16, COLS = 4;
+
+  var cv = document.getElementById('cv');
+  if (!cv) return;
+  var ctx = cv.getContext('2d');
+  var cache = {}, picks = document.getElementById('picks');
+  var stag = document.getElementById('stag'), sfps = document.getElementById('sfps');
+  var cur = 0, frame = 0, acc = 0, last = 0;
+
+  function draw() {
+    var im = cache[ANIMS[cur].id];
+    if (!im) return;
+    ctx.clearRect(0, 0, SIZE, SIZE);
+    var col = frame % COLS, row = Math.floor(frame / COLS);
+    ctx.drawImage(im, col * CELL, row * CELL, CELL, CELL, 0, 0, SIZE, SIZE);
+  }
+
+  function load(i, then) {
+    var a = ANIMS[i];
+    if (cache[a.id]) { if (then) then(); return; }
+    var im = new Image();
+    im.onload = function () { cache[a.id] = im; if (then) then(); };
+    im.onerror = function () { stag.textContent = '素材未找到：' + BASE + a.id + '_sheet.png'; };
+    im.src = BASE + a.id + '_sheet.png';
+  }
+
+  function select(i) {
+    cur = i; frame = 0; acc = 0;
+    var bs = picks.querySelectorAll('button');
+    for (var k = 0; k < bs.length; k++) bs[k].classList.toggle('on', k === i);
+    stag.textContent = ANIMS[i].name;
+    sfps.textContent = ANIMS[i].fps + ' fps · 16 帧循环';
+    draw();
+    load(i, draw);
+  }
+
+  ANIMS.forEach(function (a, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = SHORT[i];
+    b.title = a.name + '（' + a.fps + ' fps）';
+    b.addEventListener('click', function () { select(i); });
+    picks.appendChild(b);
+  });
+
+  function tick(ts) {
+    requestAnimationFrame(tick);
+    if (!last) { last = ts; return; }
+    var dt = Math.min(ts - last, 120);
+    last = ts;
+    var a = ANIMS[cur];
+    if (!cache[a.id]) return;
+    acc += dt;
+    var step = 1000 / a.fps, dirty = false;
+    while (acc >= step) { acc -= step; frame = (frame + 1) % COUNT; dirty = true; }
+    if (dirty) draw();
+  }
+
+  select(0);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>捣蛋鬼 · 姿势图鉴 TM-001</title>
+<style>
+:root{
+  --ink:#1D2A4A; --paper:#FFF6E4; --card:#FFFDF7;
+  --blue:#2E9BEF; --cyan:#22B8CF; --pink:#F0508C; --yellow:#FFD23F;
+  --purple:#7C5CFF; --orange:#FF8A3D; --muted:#6B7590;
+  --bd:4px solid var(--ink);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  color:var(--ink); background:var(--paper);
+  background-image:radial-gradient(rgba(29,42,74,.09) 1.2px, transparent 1.2px);
+  background-size:22px 22px; line-height:1.6;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 80px}
+
+/* 顶部 */
+header{
+  display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 20px;
+  padding-bottom:18px;border-bottom:4px dashed var(--ink);margin-bottom:26px;
+}
+.badge{
+  font-size:12px;font-weight:800;letter-spacing:.14em;padding:5px 12px;border-radius:99px;
+  background:var(--blue);color:#fff;border:3px solid var(--ink);
+}
+h1{font-size:clamp(30px,4.4vw,46px);margin:0;letter-spacing:.02em;line-height:1.1}
+h1 small{font-size:.42em;font-weight:700;color:var(--muted);letter-spacing:.06em;margin-left:10px}
+.sub{color:var(--muted);font-size:14px;margin-top:4px}
+.palette{margin-left:auto;display:flex;gap:8px;align-items:center}
+.sw{width:26px;height:26px;border-radius:50%;border:3px solid var(--ink)}
+
+/* 画廊 */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.card{
+  background:var(--card);border:var(--bd);border-radius:18px;overflow:hidden;
+  box-shadow:6px 7px 0 rgba(29,42,74,.9); cursor:pointer; position:relative;
+  transition:transform .16s ease, box-shadow .16s ease;
+  display:flex;flex-direction:column;
+}
+.card:nth-child(3n+1){transform:rotate(-.5deg)}
+.card:nth-child(3n+2){transform:rotate(.4deg)}
+.card:nth-child(3n){transform:rotate(-.25deg)}
+.card:hover{transform:translate(-3px,-3px) rotate(0);box-shadow:10px 11px 0 rgba(29,42,74,.9)}
+.card img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:#fff;border-bottom:var(--bd)}
+.card .tag{
+  position:absolute;top:12px;left:12px;font-size:12px;font-weight:800;letter-spacing:.06em;
+  padding:4px 10px;border-radius:99px;border:3px solid var(--ink);background:var(--yellow);
+}
+.card .tag.b{background:var(--cyan);color:#fff}
+.card .tag.c{background:var(--pink);color:#fff}
+.card .body{padding:12px 14px 14px}
+.card h3{margin:0 0 2px;font-size:17px;letter-spacing:.02em}
+.card p{margin:0;font-size:13px;color:var(--muted);line-height:1.55}
+.card .num{position:absolute;top:10px;right:12px;font-size:12px;font-weight:900;background:var(--card);border:3px solid var(--ink);border-radius:10px;padding:1px 8px}
+
+/* 覆盖表 */
+section{margin-top:46px}
+h2{font-size:22px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+h2 i{display:inline-block;width:14px;height:14px;border-radius:4px;background:var(--pink);border:3px solid var(--ink)}
+.lead{color:var(--muted);font-size:14px;margin:0 0 16px}
+.cover{display:grid;grid-template-columns:1.05fr 1fr;gap:22px;align-items:start}
+.panel{background:var(--card);border:var(--bd);border-radius:18px;padding:16px 18px;box-shadow:4px 5px 0 rgba(29,42,74,.85)}
+.panel h4{margin:0 0 10px;font-size:15px;letter-spacing:.04em;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:13px;padding:5px 11px;border-radius:99px;border:2.5px solid var(--ink);background:#fff;font-weight:600}
+.chip.done{background:#D7F5E1}
+.chip.todo{background:#FFE9EF}
+.chip.mid{background:#E7F2FF}
+.todo-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.todo-list li{font-size:13px;border-bottom:2px dotted rgba(29,42,74,.25);padding-bottom:9px}
+.todo-list li:last-child{border-bottom:0;padding-bottom:0}
+.todo-list b{display:block;font-size:14px;margin-bottom:1px}
+.todo-list span{color:var(--muted)}
+
+footer{margin-top:44px;font-size:12.5px;color:var(--muted);border-top:4px dashed var(--ink);padding-top:16px;display:flex;gap:16px;flex-wrap:wrap}
+
+/* 灯箱 */
+.lb{
+  position:fixed;inset:0;background:rgba(18,24,44,.88);display:none;align-items:center;justify-content:center;
+  padding:26px;z-index:50;backdrop-filter:blur(4px);
+}
+.lb.open{display:flex}
+.lb-inner{max-width:min(880px,94vw);width:100%;position:relative}
+.lb img{display:block;width:100%;max-height:76vh;object-fit:contain;border-radius:18px;border:4px solid var(--ink);background:#fff}
+.lb-cap{margin-top:14px;background:var(--card);border:4px solid var(--ink);border-radius:16px;padding:12px 18px;display:flex;gap:14px;align-items:baseline}
+.lb-cap b{font-size:18px;white-space:nowrap}
+.lb-cap span{font-size:14px;color:var(--muted)}
+.lb-btn{
+  position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;
+  border:4px solid var(--ink);background:var(--yellow);font-size:20px;font-weight:900;color:var(--ink);
+  cursor:pointer;display:grid;place-items:center;line-height:1;
+}
+.lb-btn:hover{background:#fff}
+.lb-prev{left:-62px}.lb-next{right:-62px}
+.lb-close{position:absolute;top:-16px;right:-12px;width:42px;height:42px;border-radius:50%;border:4px solid var(--ink);background:var(--pink);color:#fff;font-size:18px;font-weight:900;cursor:pointer}
+@media (max-width:960px){.grid{grid-template-columns:repeat(2,1fr)}.cover{grid-template-columns:1fr}.lb-prev{left:6px}.lb-next{right:6px}}
+@media (max-width:600px){.grid{grid-template-columns:1fr}.palette{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <span class="badge">TM-001 · 姿势图鉴</span>
+    <h1>捣蛋鬼<small>蓝色毛绒 · 派对小怪兽</small></h1>
+    <div class="sub">6 张动作姿势参考 · 扁平粗描边美漫 · 独眼竖瞳 / 粉黄条纹帽 / 彩带礼炮 / 粉色滑板</div>
+  </div>
+  <div class="palette" title="角色主色">
+    <span class="sw" style="background:#2E9BEF"></span>
+    <span class="sw" style="background:#22B8CF"></span>
+    <span class="sw" style="background:#F0508C"></span>
+    <span class="sw" style="background:#FFD23F"></span>
+    <span class="sw" style="background:#1D2A4A"></span>
+  </div>
+</header>
+
+<div class="grid" id="grid"></div>
+
+<section>
+  <h2><i></i>动作覆盖情况</h2>
+  <p class="lead">对照角色包的 15 个动作：6 张图已覆盖 5 项，其余 10 项可继续用同一风格补齐。</p>
+  <div class="cover">
+    <div class="panel">
+      <h4>已有图的动作</h4>
+      <div class="chips">
+        <span class="chip done">滑板巡游 / 常规移动</span>
+        <span class="chip done">彩带礼炮</span>
+        <span class="chip done">热气球起飞</span>
+        <span class="chip done">喷气背包</span>
+        <span class="chip done">撒糖 / 讨糖</span>
+        <span class="chip done">万圣节季节装扮</span>
+      </div>
+      <h4 style="margin-top:18px">角色造型锚点（6 张图完全一致）</h4>
+      <div class="chips">
+        <span class="chip mid">蓝色尖簇绒毛</span>
+        <span class="chip mid">独眼 · 竖瞳 · 黑粗眼线</span>
+        <span class="chip mid">四颗大牙 + 粉舌</span>
+        <span class="chip mid">粉色椭圆腮红</span>
+        <span class="chip mid">粉黄斜纹派对帽 + 黄绒球</span>
+        <span class="chip mid">粉黄条纹礼炮筒</span>
+        <span class="chip mid">粉色滑板 + 黄轮</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h4>待补齐的 10 个动作（生成提示词可直接套用）</h4>
+      <ul class="todo-list">
+        <li><b>待机 / 随机出现</b><span>白底贴纸风，正面站姿，单脚轻点，礼炮扛肩，粉黄彩带飘落</span></li>
+        <li><b>螺旋冲刺</b><span>身体前倾缩成球，粉黄螺旋残影，速度线，礼炮拖尾</span></li>
+        <li><b>快速起飞</b><span>双脚离地小跳，帽带与彩带向上翻飞，张嘴大笑</span></li>
+        <li><b>高速乱飞</b><span>横向飞掠，双礼炮喷彩带，四周星星糖果乱飞，背景拉丝</span></li>
+        <li><b>礼包空投</b><span>倒挂或俯冲，往下方丢粉色礼盒，盒盖弹开冒彩纸</span></li>
+        <li><b>入侵开派对</b><span>从窗户挤进屋，头顶彩旗，拉花缠满房间，坏笑</span></li>
+        <li><b>专属恶作剧</b><span>蹲在居民身后踮脚，手里捏着贴纸或涂改过的牌子，竖瞳放大</span></li>
+        <li><b>被警察抓住</b><span>被执法者拎住后颈或塞进警车，独眼翻白、四肢耷拉，帽歪</span></li>
+        <li><b>逃狱</b><span>从警署铁窗挤出半个身子，彩带缠在栏杆上，一瘸一拐溜走</span></li>
+        <li><b>圣诞树 / 大爆炸</b><span>顶着挂好的迷你圣诞树，或全身炸开成粉黄彩纸与星星</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>索引：捣蛋鬼_姿势图鉴/assets/pose_01 ~ pose_06</span>
+  <span>建议统一 1:1 画幅（现为 1328×1328），白底或纯色背景便于抠图进游戏</span>
+</footer>
+</div>
+
+<div class="lb" id="lb">
+  <div class="lb-inner">
+    <img id="lbImg" alt="">
+    <button class="lb-close" id="lbClose" aria-label="关闭">×</button>
+    <button class="lb-btn lb-prev" id="lbPrev" aria-label="上一张">‹</button>
+    <button class="lb-btn lb-next" id="lbNext" aria-label="下一张">›</button>
+    <div class="lb-cap"><b id="lbTitle"></b><span id="lbDesc"></span></div>
+  </div>
+</div>
+
+<script>
+const POSES = [
+  { n:"01", tag:"主视觉", cls:"", img:"捣蛋鬼_姿势图鉴/assets/pose_01_skate_party.png", title:"滑板巡游 · 主视觉", desc:"夜色马戏团钟楼背景，粉板滑行，举礼炮喷出粉黄彩带；PARTY MASTER 木牌、彩旗、气球、星星。适合当封面或角色出场图。" },
+  { n:"02", tag:"贴纸", cls:"b", img:"捣蛋鬼_姿势图鉴/assets/pose_02_skate_confetti.png", title:"滑板礼炮 · 白底贴纸", desc:"纯白底 + 浅黄光晕，姿势最干净的一张，适合直接做游戏立绘、头像、表情包或抠图素材。" },
+  { n:"03", tag:"万圣节", cls:"", img:"捣蛋鬼_姿势图鉴/assets/pose_03_halloween_skate.png", title:"万圣夜巡游", desc:"紫夜、黄月、古堡、蝙蝠、南瓜灯；帽子和礼炮换成橙紫骷髅款，滑板保持粉色黄轮，作为季节限定装扮。" },
+  { n:"04", tag:"特殊移动", cls:"c", img:"捣蛋鬼_姿势图鉴/assets/pose_04_hot_balloon.png", title:"热气球起飞", desc:"坐在粉黄条纹热气球吊篮里，扶篮沿、挥礼炮，蓝天白云；对应「热气球随地起飞」。" },
+  { n:"05", tag:"特殊移动", cls:"c", img:"捣蛋鬼_姿势图鉴/assets/pose_05_jetpack.png", title:"喷气背包", desc:"粉黄双筒喷气背包 + 双手礼炮，白底贴纸风；对应「喷气背包」特殊移动。" },
+  { n:"06", tag:"万圣节 / 撒糖", cls:"b", img:"捣蛋鬼_姿势图鉴/assets/pose_06_halloween_candy.png", title:"讨糖撒糖", desc:"滑板单脚蹬地，手提南瓜桶装满糖果，糖果和蝙蝠乱飞；对应「撒糖」与万圣节限定产出。" }
+];
+
+const grid = document.getElementById("grid");
+POSES.forEach((p, i) => {
+  const el = document.createElement("article");
+  el.className = "card";
+  el.innerHTML = `
+    <span class="tag ${p.cls}">${p.tag}</span>
+    <span class="num">${p.n}</span>
+    <img src="${p.img}" alt="${p.title}">
+    <div class="body"><h3>${p.title}</h3><p>${p.desc}</p></div>`;
+  el.addEventListener("click", () => openLb(i));
+  grid.appendChild(el);
+});
+
+const lb = document.getElementById("lb");
+let idx = 0;
+function render(i){
+  idx = (i + POSES.length) % POSES.length;
+  const p = POSES[idx];
+  document.getElementById("lbImg").src = p.img;
+  document.getElementById("lbTitle").textContent = p.title;
+  document.getElementById("lbDesc").textContent = p.desc;
+}
+function openLb(i){ render(i); lb.classList.add("open"); }
+function closeLb(){ lb.classList.remove("open"); }
+
+document.getElementById("lbClose").onclick = closeLb;
+document.getElementById("lbPrev").onclick = (e) => { e.stopPropagation(); render(idx - 1); };
+document.getElementById("lbNext").onclick = (e) => { e.stopPropagation(); render(idx + 1); };
+lb.addEventListener("click", (e) => { if (e.target === lb) closeLb(); });
+document.addEventListener("keydown", (e) => {
+  if (!lb.classList.contains("open")) return;
+  if (e.key === "Escape") closeLb();
+  if (e.key === "ArrowLeft") render(idx - 1);
+  if (e.key === "ArrowRight") render(idx + 1);
+});
+</script>
+</body>
+</html>

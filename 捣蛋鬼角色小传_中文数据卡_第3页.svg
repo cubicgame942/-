@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1320" viewBox="0 0 1200 1320">
+<rect width="1200" height="1320" fill="#ffffff"/>
+<g font-family="Microsoft YaHei, Segoe UI, Arial, sans-serif" fill="#1a1a1a">
+<circle cx="86" cy="68" r="28" fill="#cfe9ff" stroke="#dddddd" stroke-width="2"/>
+<text x="134" y="80" font-size="30" font-weight="700">捣蛋鬼</text>
+<text x="1142" y="76" font-size="14" fill="#777777" text-anchor="end">角色档案 · 全中文 · 第 3 / 3 页</text>
+<line x1="58" y1="108" x2="1142" y2="108" stroke="#999999" stroke-width="1"/>
+<text x="58" y="142" font-size="20" font-weight="700">行动详情</text>
+<text x="58" y="168" font-size="16" font-weight="700">行动地址</text>
+<text x="308" y="168" font-size="16" fill="#222222">南岸小吃街 · 冰糖葫芦摊｜主路:摊位</text>
+<text x="58" y="199" font-size="16" font-weight="700">行动开始时间</text>
+<text x="308" y="199" font-size="16" fill="#222222">2026年12月23日 13:28:18</text>
+<text x="58" y="230" font-size="16" font-weight="700">行动时长</text>
+<text x="308" y="230" font-size="16" fill="#222222">5</text>
+<text x="58" y="261" font-size="16" font-weight="700">行动描述</text>
+<text x="308" y="261" font-size="16" fill="#222222">在南岸小吃街偷吃 1 份小吃，顺手把 1 枚时间胶囊埋进垃圾桶旁</text>
+<text x="58" y="292" font-size="16" font-weight="700">行动播报</text>
+<text x="308" y="292" font-size="16" fill="#222222">🍬 😈</text>
+<line x1="58" y1="323" x2="1142" y2="323" stroke="#999999" stroke-width="1"/>
+<text x="58" y="357" font-size="20" font-weight="700">智能体记忆 · 事件</text>
+<text x="58" y="383" font-size="13.8" fill="#333333">[节点_1049] 2026-12-23 13:20:10 捣蛋鬼正在前往南岸小吃街</text>
+<text x="58" y="405" font-size="13.8" fill="#333333">[节点_1048] 2026-12-23 13:15:30 冰糖葫芦摊处于空闲状态</text>
+<text x="58" y="427" font-size="13.8" fill="#333333">[节点_1047] 2026-12-23 13:10:00 垃圾桶正在被使用</text>
+<text x="58" y="449" font-size="13.8" fill="#333333">[节点_1046] 2026-12-23 13:05:40 捣蛋鬼正在给小吃街挂彩灯</text>
+<text x="58" y="471" font-size="13.8" fill="#333333">[节点_1045] 2026-12-23 12:55:20 捣蛋鬼与玩家对话：整蛊默契 42</text>
+<text x="58" y="493" font-size="13.8" fill="#333333">[节点_1044] 2026-12-23 12:40:00 杂货铺铺主登记 1 次投诉</text>
+<text x="58" y="515" font-size="13.8" fill="#333333">[节点_1043] 2026-12-23 12:30:00 捣蛋鬼吃午餐（煎饼果子 1 份）</text>
+<text x="58" y="537" font-size="13.8" fill="#333333">[节点_1042] 2026-12-23 12:10:10 执法者巡逻经过主干道</text>
+<text x="58" y="559" font-size="13.8" fill="#333333">[节点_1041] 2026-12-23 11:50:30 捣蛋鬼藏起天气图标</text>
+<text x="58" y="581" font-size="13.8" fill="#333333">[节点_1040] 2026-12-23 11:20:00 图书馆书架顶层正在被使用</text>
+<text x="58" y="603" font-size="13.8" fill="#333333">[节点_1039] 2026-12-23 10:45:00 捣蛋鬼给居民添 1 次专属小麻烦</text>
+<text x="58" y="625" font-size="13.8" fill="#333333">[节点_1038] 2026-12-23 09:30:00 捣蛋鬼在南岸小吃街偷吃 1 份小吃</text>
+<text x="58" y="647" font-size="13.8" fill="#333333">[节点_1037] 2026-12-23 08:00:00 捣蛋鬼沿路网巡视社区与玩家位置</text>
+<text x="58" y="669" font-size="13.8" fill="#333333">[节点_1036] 2026-12-23 07:00:00 捣蛋鬼离开当日借住处</text>
+<line x1="58" y1="697" x2="1142" y2="697" stroke="#999999" stroke-width="1"/>
+<text x="58" y="731" font-size="20" font-weight="700">每日日程</text>
+<text x="66" y="757" font-size="15.5">1.</text>
+<text x="92" y="757" font-size="15.5" fill="#222222">起床并离开当日借住处 · 上午 07:00</text>
+<text x="66" y="782" font-size="15.5">2.</text>
+<text x="92" y="782" font-size="15.5" fill="#222222">沿路网巡视社区与玩家位置 · 上午 08:00</text>
+<text x="66" y="807" font-size="15.5">3.</text>
+<text x="92" y="807" font-size="15.5" fill="#222222">在南岸小吃街偷吃 1 份小吃 · 上午 09:30</text>
+<text x="66" y="832" font-size="15.5">4.</text>
+<text x="92" y="832" font-size="15.5" fill="#222222">执行常规整蛊（藏匿界面、交换门牌、张贴贴纸）· 上午 11:00</text>
+<text x="66" y="857" font-size="15.5">5.</text>
+<text x="92" y="857" font-size="15.5" fill="#222222">吃午餐并登记 1 名居民的困扰值 · 下午 12:30</text>
+<text x="66" y="882" font-size="15.5">6.</text>
+<text x="92" y="882" font-size="15.5" fill="#222222">启动喷气背包高速乱飞、撒糖与空投礼包 · 下午 02:30</text>
+<text x="66" y="907" font-size="15.5">7.</text>
+<text x="92" y="907" font-size="15.5" fill="#222222">布置节日装置或开设 1 处临时小摊 · 下午 04:30</text>
+<text x="66" y="932" font-size="15.5">8.</text>
+<text x="92" y="932" font-size="15.5" fill="#222222">与玩家对话并处理借住梦境或法庭预约 · 下午 06:00</text>
+<text x="66" y="957" font-size="15.5">9.</text>
+<text x="92" y="957" font-size="15.5" fill="#222222">吃晚餐、收拾道具并投放 1 枚时间胶囊 · 下午 07:30</text>
+<text x="66" y="982" font-size="15.5">10.</text>
+<text x="92" y="982" font-size="15.5" fill="#222222">参加 T6 借住抽签并前往当晚借住处 · 下午 10:00</text>
+<text x="66" y="1007" font-size="15.5">11.</text>
+<text x="92" y="1007" font-size="15.5" fill="#222222">睡觉 · 下午 11:00</text>
+<line x1="58" y1="1252" x2="1142" y2="1252" stroke="#dddddd" stroke-width="1"/>
+<text x="58" y="1280" font-size="12.5" fill="#888888">《过日子》社区模拟 · 游戏居民智能体角色档案</text>
+<text x="1142" y="1280" font-size="12.5" fill="#888888" text-anchor="end">档案编号 TM-001 · 角色包 v2.6</text>
+</g></svg>

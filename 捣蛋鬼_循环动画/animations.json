@@ -1,0 +1,102 @@
+{
+ "frame": [
+  480,
+  480
+ ],
+ "count": 16,
+ "sheet": [
+  4,
+  4
+ ],
+ "anims": [
+  {
+   "id": "skate_party",
+   "name": "滑板·礼炮巡游",
+   "tag": "移动 · 待机",
+   "note": "滑板待机位：上下轻颠 + 左右压板；左手压板、右手举礼花，眨一次眼、瞳孔左右扫、咧嘴笑开。",
+   "fps": 12,
+   "frames": 16,
+   "cut": "cut_02_skate",
+   "sheet": "sheets/skate_party_sheet.png",
+   "dir": "frames/skate_party"
+  },
+  {
+   "id": "halloween_skate",
+   "name": "万圣夜·月光滑板",
+   "tag": "移动 · 夜行",
+   "note": "月亮光环被拆掉后只留角色与滑板，星星反向绕行；双手交替摆动，单眼左右瞟，适合夜间巡逻位。",
+   "fps": 12,
+   "frames": 16,
+   "cut": "cut_03_halo_skate",
+   "sheet": "sheets/halloween_skate_sheet.png",
+   "dir": "frames/halloween_skate"
+  },
+  {
+   "id": "balloon",
+   "name": "热气球·升空摇摆",
+   "tag": "滞空 · 缓慢",
+   "note": "整只热气球 1 个周期缓慢摇摆；双手扶篮沿轻抬，眨眼 + 瞳孔下望，阴影缩小表现离地高度。",
+   "fps": 12,
+   "frames": 16,
+   "cut": "cut_04_balloon",
+   "sheet": "sheets/balloon_sheet.png",
+   "dir": "frames/balloon"
+  },
+  {
+   "id": "jetpack",
+   "name": "喷气背包·冲刺",
+   "tag": "爆发 · 追逐",
+   "note": "前倾 3.5° + 高频抖动；两臂高举高频扑腾、火焰独立伸缩、瞳孔高频左右瞟，是追逐状态的核心帧。",
+   "fps": 14,
+   "frames": 16,
+   "cut": "cut_05_jetpack",
+   "sheet": "sheets/jetpack_sheet.png",
+   "dir": "frames/jetpack"
+  },
+  {
+   "id": "trick_or_treat",
+   "name": "万圣讨糖·蹦跳",
+   "tag": "社交 · 敲门",
+   "note": "提南瓜桶蹦跳，糖果碎片绕身；右手招手、左手提桶晃，张嘴讨糖（嘴张合幅度最大），配套“给 NPC 糖”的互动。",
+   "fps": 12,
+   "frames": 16,
+   "cut": "cut_06_candy",
+   "sheet": "sheets/trick_or_treat_sheet.png",
+   "dir": "frames/trick_or_treat"
+  },
+  {
+   "id": "unicycle",
+   "name": "独轮车·摇摆平衡",
+   "tag": "移动 · 平衡",
+   "note": "绕轮轴左右找平衡，幅度 ±5°；双臂一上一下反向找平衡，眼球左右跟着看，是“慢速巡游”循环。",
+   "fps": 12,
+   "frames": 16,
+   "cut": "cut_07_unicycle",
+   "sheet": "sheets/unicycle_sheet.png",
+   "dir": "frames/unicycle"
+  },
+  {
+   "id": "donut",
+   "name": "甜甜圈·蹦床弹跳",
+   "tag": "整蛊 · 弹跳",
+   "note": "整只甜甜圈做挤压-拉伸弹跳（squash 5.5%），角色两臂张开随弹跳上下、眨眼、瞳孔上下看，星星碎屑打转。",
+   "fps": 12,
+   "frames": 16,
+   "cut": "cut_08_donut",
+   "sheet": "sheets/donut_sheet.png",
+   "dir": "frames/donut"
+  },
+  {
+   "id": "lollipop",
+   "name": "舔棒棒糖·滑行",
+   "tag": "休闲 · 待机",
+   "note": "边舔糖边滑板：左手举棒棒糖轻晃、右手摆动，舔糖时嘴一开一合，星星慢慢绕圈；用作“空闲/无动作”默认循环。",
+   "fps": 12,
+   "frames": 16,
+   "cut": "cut_09_lollipop",
+   "sheet": "sheets/lollipop_sheet.png",
+   "dir": "frames/lollipop"
+  }
+ ],
+ "fps_default": 12
+}

@@ -1,0 +1,3209 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>捣蛋鬼 × 小镇 NPC · 交互触发测试台（Demo）</title>
+<meta name="description" content="捣蛋鬼与小镇 10 位镇民（8 条道路、全镇乱走、普通行走 / 热气球飞行双模式，热气球飞行 4 次/周）的交互触发测试台：做什么、说什么、在什么条件下触发、有什么结果。">
+<style>
+:root{
+  --ink:#1D2A4A; --paper:#FFF6E4; --card:#FFFDF7;
+  --blue:#2E9BEF; --pink:#F0508C; --yellow:#FFD23F; --purple:#7C5CFF; --orange:#FF8A3D; --cyan:#22B8CF;
+  --red:#E5484D; --green:#2EAD6B; --muted:#6B7590;
+  --bd:4px solid var(--ink);
+  --sh:6px 7px 0 rgba(29,42,74,.88);
+  --sh-s:3px 3px 0 rgba(29,42,74,.84);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);background:var(--paper);
+  background-image:radial-gradient(rgba(29,42,74,.08) 1.2px, transparent 1.2px);
+  background-size:22px 22px;
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1600px;margin:0 auto;padding:18px 22px 56px}
+a{color:inherit}
+b,strong{font-weight:800}
+button{font-family:inherit}
+
+/* ---------- 顶栏 ---------- */
+header.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-bottom:12px;border-bottom:4px dashed var(--ink)}
+.badge{font-size:11.5px;font-weight:800;letter-spacing:.1em;padding:4px 12px;border-radius:99px;background:var(--ink);color:var(--card);border:3px solid var(--ink);white-space:nowrap}
+header.top h1{font-size:clamp(19px,2.2vw,25px);margin:0;letter-spacing:.01em;line-height:1.2}
+header.top h1 small{display:block;font-size:.54em;font-weight:700;color:var(--muted);letter-spacing:.04em;margin-top:2px}
+.clock{margin-left:auto;display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border:3px solid var(--ink);border-radius:14px;padding:5px 14px;box-shadow:var(--sh-s)}
+.clock b{font-size:19px;font-variant-numeric:tabular-nums;letter-spacing:.03em;color:var(--yellow)}
+.clock span{font-size:11px;font-weight:700;opacity:.85;white-space:nowrap}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;background:#F1FBF4;border:3px solid var(--ink);border-radius:99px;padding:5px 12px;box-shadow:var(--sh-s);white-space:nowrap}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--green);animation:blink 1s ease-in-out infinite alternate}
+@keyframes blink{from{opacity:.35;transform:scale(.8)}to{opacity:1;transform:scale(1.15)}}
+.btn{font-weight:800;font-size:13px;padding:7px 14px;border:3px solid var(--ink);border-radius:12px;background:#fff;box-shadow:var(--sh-s);cursor:pointer;color:var(--ink);white-space:nowrap}
+.btn:hover{transform:translate(-1px,-1px)}
+.btn:active{transform:translate(1px,1px);box-shadow:none}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.pulse{animation:pulse 1.1s ease-in-out infinite}
+.btn.on{background:var(--pink);color:#fff}
+.btn.ghost{background:transparent;box-shadow:none}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(46,155,239,.55),var(--sh-s)}50%{box-shadow:0 0 0 7px rgba(46,155,239,0),var(--sh-s)}}
+.nav{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.nav a{text-decoration:none;font-weight:800;font-size:12px;padding:5px 11px;border:3px solid var(--ink);border-radius:99px;background:#fff;box-shadow:var(--sh-s);white-space:nowrap}
+.nav a:hover{background:var(--yellow)}
+
+/* ---------- 主布局 ---------- */
+.main{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(330px,.72fr);gap:16px;margin-top:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+/* ---------- 地图 ---------- */
+.mapbox{position:relative;border:var(--bd);border-radius:20px;overflow:hidden;background:#E7F2D8;box-shadow:var(--sh)}
+.mapbox svg{display:block;width:100%;height:auto}
+.layer{position:absolute;inset:0;pointer-events:none}
+.mapfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 2px 0}
+.mapnote{font-size:10.5px;font-weight:700;color:var(--ink);background:rgba(255,253,247,.86);border:2px solid var(--ink);border-radius:99px;padding:1px 9px;margin-left:auto}
+.legend2{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start}
+.legend2 span{font-size:10.5px;font-weight:800;background:rgba(255,253,247,.85);border:2px solid var(--ink);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.animbadge{font-size:10.5px;font-weight:900;background:var(--ink);color:#fff;border:2px solid var(--ink);border-radius:99px;padding:1px 10px;white-space:nowrap}
+.animbadge b{color:var(--yellow)}
+
+.tk{position:absolute;pointer-events:none;transform:translate(-50%,-50%);z-index:5;cursor:default;user-select:none;text-align:center;line-height:1.1;padding-top:2px;will-change:left,top}
+.tk .face{width:44px;height:44px;margin:0 auto;border-radius:50%;background:var(--card);border:3px solid var(--ink);display:grid;place-items:center;font-size:22px;box-shadow:2px 3px 0 rgba(29,42,74,.8);position:relative;transition:box-shadow .15s}
+.tk .nm{display:inline-block;margin-top:1px;font-size:11.5px;font-weight:800;white-space:nowrap;background:rgba(255,253,247,.8);border-radius:6px;padding:0 4px;color:var(--ink)}
+.tk.sel .face{box-shadow:0 0 0 4px var(--pink), 2px 3px 0 rgba(29,42,74,.8)}
+.tk.sel .nm{background:var(--pink);color:#fff}
+.tk:not(.monster):not(.officer) .nm{display:none}
+.tk.sel .nm,.tk.officer .nm{display:inline-block}
+.tk .flag{position:absolute;top:-12px;right:-10px;font-size:16px;z-index:3;filter:drop-shadow(1px 2px 0 rgba(29,42,74,.4));animation:bob .7s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.tk.monster{z-index:9;padding-top:0}
+.tk.monster canvas{width:74px;height:74px;display:block;margin:0 auto;transition:opacity .25s,filter .25s,transform .16s}
+.tk.monster .nm{background:var(--ink);color:#fff;margin-top:-4px;position:relative;z-index:2}
+.tk.monster.jailed canvas{opacity:.97;filter:grayscale(.22);position:relative;z-index:2}
+.tk.monster.jailed::before{content:"";position:absolute;left:50%;top:37px;width:68px;height:68px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,253,247,.9);border:2px dashed #8FA3C2;z-index:1}
+.tk.monster .fshadow{position:absolute;left:50%;bottom:-2px;width:52px;height:14px;transform:translateX(-50%);border-radius:50%;background:rgba(29,42,74,.22);opacity:0;transition:opacity .18s;z-index:0;pointer-events:none}
+.tk.monster.flying{z-index:12}
+.tk.monster.flying .fshadow{opacity:1}
+.tk.monster.flying canvas{transform:translateY(calc(var(--lift,18) * -1px)) scale(1.06)}
+@keyframes rbob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.tk.walking .face{animation:rbob .36s ease-in-out infinite alternate}
+.tk.officer.duty .face{box-shadow:0 0 0 4px var(--red), 2px 3px 0 rgba(29,42,74,.8)}
+.tk .nm .pin{font-size:9px;margin-left:1px}
+.roamline{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 2px 0;font-size:10.5px;font-weight:800;color:var(--ink);background:rgba(255,253,247,.86);border:2px solid var(--ink);border-radius:14px;padding:4px 10px;min-height:28px}
+.roamline b{font-size:10.5px;white-space:nowrap}
+.roamline span{background:#EAF6FF;border:2px solid var(--ink);border-radius:99px;padding:0 7px;white-space:nowrap}
+.roamline i{font-style:normal;font-weight:700;color:var(--ink);opacity:.72;margin-left:auto;white-space:nowrap}
+.roamline em{font-style:normal;font-weight:700;opacity:.72}
+.tk.monster .jailmark{display:none;position:absolute;left:76%;top:14px;transform:translate(-50%,-50%);font-size:19px;z-index:4;pointer-events:none;filter:drop-shadow(1px 1px 0 #fff)}
+.tk.monster.jailed .jailmark{display:block}
+.tk.officer .face{background:#DCEEFF}
+.tk.officer.duty .face{box-shadow:0 0 0 3px var(--red), 2px 3px 0 rgba(29,42,74,.8)}
+
+.bub{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%) translateY(5px) scale(.95);opacity:0;pointer-events:none;transition:opacity .18s ease, transform .18s ease;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:4px 9px;font-size:12.5px;font-weight:700;line-height:1.4;width:max-content;max-width:205px;box-shadow:2px 3px 0 rgba(29,42,74,.82);z-index:30;color:var(--ink);text-align:left}
+.bub.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+.bub.l{left:-26px;transform:translateY(5px) scale(.95)}
+.bub.l.show{opacity:1;transform:translateY(0) scale(1)}
+.bub.l::after{left:34px;margin-left:0}
+.bub.r{left:auto;right:4px;transform:translateY(5px) scale(.95)}
+.bub.r.show{opacity:1;transform:translateY(0) scale(1)}
+.bub.r::after{left:auto;right:34px;margin-left:0}
+.bub::after{content:"";position:absolute;left:50%;top:100%;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink)}
+.tk.monster .bub{background:#DCEEFF}
+.tk.officer .bub{background:#FFE9EC}
+.tree{position:absolute;transform:translate(-50%,-50%);font-size:28px;z-index:4;pointer-events:none;animation:popin .35s cubic-bezier(.2,1.5,.4,1) both;filter:drop-shadow(1px 2px 0 rgba(29,42,74,.35))}
+@keyframes popin{from{transform:translate(-50%,-50%) scale(.2);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+.fx{position:absolute;font-size:16px;pointer-events:none;z-index:35;transform:translate(-50%,-50%);animation:fxpop .95s ease-out forwards}
+@keyframes fxpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}18%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15)}}
+/* ---------- 撒糖果特效（参考 v2.6：冲击波爆点 + 22 颗糖果抛撒 + 落地停留 + 闪光） ---------- */
+.cblast{position:absolute;width:0;height:0;z-index:34;pointer-events:none}
+.cblast .cring{position:absolute;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:5px solid #ffd23f;box-shadow:0 0 0 2px #fff9d6 inset,0 0 10px rgba(255,210,63,.65);opacity:0;animation:cring .62s cubic-bezier(.15,.7,.35,1) forwards}
+.cblast .cring.r2{border-width:3px;border-color:#fff9d6;box-shadow:0 0 8px rgba(255,249,214,.9);animation-delay:.09s;animation-duration:.72s}
+@keyframes cring{0%{opacity:.95;transform:scale(.18)}70%{opacity:.5}100%{opacity:0;transform:scale(3.3)}}
+.cblast .cflash{position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle,#fffbe0 0%,#ffe27a 42%,rgba(255,210,63,0) 72%);opacity:.95;animation:cflash .42s ease-out forwards}
+@keyframes cflash{0%{opacity:1;transform:scale(.25)}100%{opacity:0;transform:scale(1.55)}}
+.cblast .cray{position:absolute;left:-2px;top:-22px;width:4px;height:22px;border-radius:3px;background:var(--c,#ffd23f);box-shadow:0 0 0 1.5px rgba(29,42,74,.5);transform-origin:50% 100%;opacity:0;animation:cray .58s ease-out forwards}
+@keyframes cray{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scaleY(.25)}100%{opacity:0;transform:rotate(var(--a)) translateY(-46px) scaleY(1.1)}}
+.cconf{position:absolute;width:8px;height:5px;margin:-2.5px 0 0 -4px;border-radius:1.5px;background:var(--c,#ff5a5f);box-shadow:0 0 0 1.5px rgba(29,42,74,.42);z-index:36;pointer-events:none;opacity:0;animation:cconf .92s cubic-bezier(.2,.7,.35,1) both}
+@keyframes cconf{0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(.6)}12%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1)}}
+.cspark{position:absolute;width:var(--sz,12px);height:var(--sz,12px);background:var(--c,#ffd23f);clip-path:polygon(50% 0%,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0% 50%,39% 39%);z-index:37;pointer-events:none;opacity:0;transform:translate(-50%,-50%) scale(.2)}
+@keyframes cspark{0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(0deg)}25%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(40deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(120deg)}}
+.cf{position:absolute;z-index:36;pointer-events:none;opacity:0;animation:candy-fly var(--ft,.9s) cubic-bezier(.25,.55,.4,1) var(--dl,0ms) both}
+.cf .ci{display:block;font-size:var(--ic,19px);line-height:1;filter:drop-shadow(1px 2px 0 rgba(29,42,74,.32));animation:candy-spin var(--ft,.9s) linear var(--dl,0ms) both,candy-rest 5.8s linear calc(var(--dl,0ms) + var(--ft,.9s)) forwards}
+@keyframes candy-fly{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}9%{opacity:1}40%{transform:translate(calc(-50% + var(--mx)), calc(-50% + var(--my))) scale(1.06)}88%{opacity:1;transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1)}93%{transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) - 8px)) scale(1)}100%{opacity:1;transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1)}}
+@keyframes candy-spin{from{transform:rotate(0deg)}to{transform:rotate(var(--rot,360deg))}}
+@keyframes candy-rest{0%,76%{opacity:1}100%{opacity:0}}
+.fxtoast{position:absolute;left:50%;top:10px;transform:translate(-50%,-14px) scale(.86);opacity:0;z-index:42;pointer-events:none;background:#FFF3B0;border:2.5px solid var(--ink);border-radius:99px;padding:4px 14px;font-size:12.5px;font-weight:800;color:var(--ink);box-shadow:0 3px 0 rgba(29,42,74,.78);transition:opacity .2s ease,transform .22s cubic-bezier(.2,1.4,.4,1);white-space:nowrap}
+.fxtoast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.fxtoast b{color:#D9480F}
+/* ---------- 手绘特效层（环境氛围 + 动作演出，SVG 矢量绘制） ---------- */
+.mapbox svg.fxsvg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;overflow:visible;z-index:2}
+.mapbox svg.fxsvg.top{z-index:20}
+.fxsvg .sc,.fxsvg .ripple,.fxsvg .smk,.fxsvg .lampglow,.fxsvg .bfly,.fxsvg .leafin,.fxsvg .hstar,.fxsvg .burst,.fxsvg .xstar,.fxsvg .xglow,.fxsvg .hrt,.fxsvg .riseleaf,.fxsvg .balloon,.fxsvg .note,.fxsvg .conf,.fxsvg .tp,.fxsvg .ring,.fxsvg .jp,.fxsvg .ar,.fxsvg .exc{transform-box:fill-box;transform-origin:center}
+/* 环境：云影 / 暖阳 */
+.cloudshadow{animation:clouddrift 86s linear infinite}
+@keyframes clouddrift{from{transform:translateX(-340px)}to{transform:translateX(1140px)}}
+/* 环境：河面波光 */
+.rwave{fill:none;stroke:#FFFFFF;stroke-width:2.1;stroke-linecap:round;opacity:0;animation:riverwave 6s ease-in-out infinite}
+@keyframes riverwave{0%{opacity:0;transform:translateX(-14px)}25%{opacity:.6}55%{opacity:.45}100%{opacity:0;transform:translateX(18px)}}
+.wspark{fill:#FFFBE0;opacity:0;animation:twinkle 3.4s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:.95;transform:scale(1.15)}}
+/* 环境：池塘涟漪 */
+.ripple{fill:none;stroke:#FFFFFF;stroke-width:1.7;opacity:0;animation:pondripple 5.2s ease-out infinite}
+@keyframes pondripple{0%{opacity:0;transform:scale(.16)}16%{opacity:.62}100%{opacity:0;transform:scale(1.06)}}
+/* 环境：炊烟 */
+.smk{fill:#FFFDF7;stroke:#1D2A4A;stroke-width:1.3;opacity:0;animation:smokeup 5.4s ease-out infinite}
+@keyframes smokeup{0%{opacity:0;transform:translate(0,0) scale(.35)}12%{opacity:.78}55%{opacity:.5}100%{opacity:0;transform:translate(var(--sx,-18px),var(--sy,-46px)) scale(1.9)}}
+/* 环境：路灯呼吸光晕 */
+.lampglow{opacity:.3;animation:lampbreathe 3.4s ease-in-out infinite alternate}
+@keyframes lampbreathe{from{opacity:.2;transform:scale(.85)}to{opacity:.6;transform:scale(1.18)}}
+/* 环境：落叶 / 蝴蝶 / 小鸟 / 萤火虫 */
+.leafin{opacity:0;animation:leaffall 12s linear infinite}
+@keyframes leaffall{0%{opacity:0;transform:translate(0,-20px) rotate(0deg)}8%{opacity:.92}50%{transform:translate(-54px,250px) rotate(170deg)}100%{opacity:0;transform:translate(-116px,600px) rotate(360deg)}}
+.bfly{animation:flutter 7s ease-in-out infinite alternate}
+@keyframes flutter{0%{transform:translate(0,0) rotate(-6deg)}25%{transform:translate(22px,-16px) rotate(8deg)}50%{transform:translate(40px,2px) rotate(-4deg)}75%{transform:translate(16px,14px) rotate(6deg)}100%{transform:translate(-6px,-4px) rotate(-8deg)}}
+.bfly .wl,.bfly .wr{transform-box:fill-box;animation:wingflap .26s ease-in-out infinite alternate}
+.bfly .wl{transform-origin:right center}
+.bfly .wr{transform-origin:left center}
+@keyframes wingflap{from{transform:scaleX(1)}to{transform:scaleX(.28)}}
+.birdfly{animation:birdglide 34s linear infinite}
+.birdin{fill:none;stroke:#27405E;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transform-box:fill-box;transform-origin:center;animation:birdflap .5s ease-in-out infinite alternate}
+@keyframes birdglide{0%{opacity:0;transform:translate(-40px,var(--by,120px))}8%{opacity:.72}90%{opacity:.72}100%{opacity:0;transform:translate(1010px,calc(var(--by,120px) - 46px))}}
+@keyframes birdflap{from{transform:scaleY(1)}to{transform:scaleY(.4)}}
+.ffly-glow{opacity:.45;animation:ffglow 2.6s ease-in-out infinite alternate}
+.ffly{fill:#FFF3A8;transform-box:fill-box;transform-origin:center;animation:fireflies var(--fd,7s) ease-in-out infinite,ffglow 2.2s ease-in-out infinite alternate}
+@keyframes ffglow{from{opacity:.18}to{opacity:.95}}
+@keyframes fireflies{0%{transform:translate(0,0)}25%{transform:translate(var(--fx,14px),var(--fy,-12px))}50%{transform:translate(var(--fx1,8px),var(--fy1,-16px))}75%{transform:translate(var(--fx2,-12px),var(--fy2,-8px))}100%{transform:translate(0,0)}}
+/* 动作：行走尘土 / 滑板速度线 / 起飞气浪 / 飞行尾迹 */
+.fxdust circle{fill:#FFF7E6;stroke:#1D2A4A;stroke-width:1.3;opacity:0;transform-box:fill-box;transform-origin:center;animation:dustpuff .55s ease-out forwards}
+@keyframes dustpuff{0%{opacity:0;transform:translate(0,0) scale(.4)}25%{opacity:.92}100%{opacity:0;transform:translate(var(--dx,0px),var(--dy,-8px)) scale(1.45)}}
+.fxline path{fill:none;stroke:#FFFDF7;stroke-width:2.4;stroke-linecap:round;opacity:0;animation:linefade .34s ease-out forwards}
+.fxline path:nth-child(2){stroke-width:1.8;animation-delay:.03s}
+.fxline path:nth-child(3){stroke-width:1.5;animation-delay:.06s}
+@keyframes linefade{0%{opacity:.9;transform:translateX(0)}100%{opacity:0;transform:translateX(var(--lx,-20px))}}
+.jetburst .ring{fill:none;stroke:#FFFDF7;stroke-width:3;opacity:0;animation:jetring .58s ease-out forwards}
+@keyframes jetring{0%{opacity:.9;transform:scale(.18)}100%{opacity:0;transform:scale(1.9)}}
+.jetburst .jp{fill:#F4FAFF;stroke:#1D2A4A;stroke-width:1.4;opacity:0;animation:jetpuff .64s ease-out forwards}
+@keyframes jetpuff{0%{opacity:0;transform:translate(0,0) scale(.3)}20%{opacity:.95}100%{opacity:0;transform:translate(var(--dx,0px),var(--dy,0px)) scale(1.5)}}
+.jetburst .jw{fill:none;stroke:#FFFDF7;stroke-width:2.2;stroke-linecap:round;opacity:0;animation:jetwind .5s ease-out forwards}
+@keyframes jetwind{0%{opacity:.9;transform:translateY(4px)}100%{opacity:0;transform:translateY(-20px)}}
+.jettrail .tp{fill:#F1F9FF;stroke:#1D2A4A;stroke-width:1.3;opacity:0;animation:trailpuff .55s ease-out forwards}
+@keyframes trailpuff{0%{opacity:0;transform:translate(0,0) scale(.35)}18%{opacity:.9}100%{opacity:0;transform:translate(var(--tx,0px),var(--ty,6px)) scale(1.55)}}
+/* 动作：恶作剧命中（漫画爆星 + 飞散星 + 头顶眩晕） */
+.fxhit .burst{animation:hitburst .95s cubic-bezier(.2,1.4,.4,1) forwards}
+@keyframes hitburst{0%{opacity:0;transform:scale(.2) rotate(-25deg)}16%{opacity:1;transform:scale(1.12) rotate(4deg)}32%{transform:scale(.96) rotate(0deg)}72%{opacity:1}100%{opacity:0;transform:scale(1.05) rotate(6deg)}}
+.fxhit .hstar{fill:#FFE066;stroke:#1D2A4A;stroke-width:1.8;stroke-linejoin:round;opacity:0;animation:hstar .9s ease-out forwards}
+@keyframes hstar{0%{opacity:0;transform:translate(0,0) scale(.3) rotate(0deg)}18%{opacity:1}100%{opacity:0;transform:translate(var(--dx,0px),var(--dy,0px)) scale(1) rotate(var(--r,180deg))}}
+.fxhit .dizzy{opacity:0;transform-box:view-box;transform-origin:var(--ox,0px) var(--oy,0px);animation:dizzyspin 1.15s linear forwards}
+@keyframes dizzyspin{0%{opacity:0;transform:rotate(0deg) scale(.6)}15%{opacity:1}75%{opacity:.9}100%{opacity:0;transform:rotate(320deg) scale(1)}}
+/* 动作：派对（放射光 + 气球 + 音符 + 彩纸） */
+.fxparty .ray{fill:#FFE27A;opacity:.22;transform-box:view-box;transform-origin:var(--px,0px) var(--py,0px);animation:partyray 1.9s ease-out forwards}
+@keyframes partyray{0%{opacity:0;transform:rotate(-10deg) scale(.3)}20%{opacity:.55;transform:rotate(0deg) scale(1)}100%{opacity:0;transform:rotate(34deg) scale(1.12)}}
+.fxparty .balloon{opacity:0;animation:balloonup 1.95s ease-out forwards}
+@keyframes balloonup{0%{opacity:0;transform:translate(0,0) scale(.5)}12%{opacity:1}100%{opacity:0;transform:translate(var(--bx,6px),-94px) scale(1)}}
+.fxparty .note{opacity:0;animation:noteup 1.65s ease-out forwards}
+@keyframes noteup{0%{opacity:0;transform:translate(0,4px) scale(.4) rotate(-10deg)}15%{opacity:1}100%{opacity:0;transform:translate(var(--bx,12px),-60px) scale(1) rotate(var(--nr,16deg))}}
+.fxparty .conf{opacity:0;animation:partyconf 1.5s cubic-bezier(.2,.6,.4,1) forwards}
+@keyframes partyconf{0%{opacity:0;transform:translate(0,0) rotate(0deg) scale(.5)}10%{opacity:1}100%{opacity:0;transform:translate(var(--dx,0px),var(--dy,0px)) rotate(var(--r,180deg)) scale(1)}}
+/* 动作：安抚 / 劝和 */
+.fxheart .hrt{opacity:0;animation:heartup 1.4s ease-out forwards}
+@keyframes heartup{0%{opacity:0;transform:translate(0,0) scale(.3)}18%{opacity:1;transform:translate(0,-8px) scale(1.1)}100%{opacity:0;transform:translate(var(--dx,5px),-58px) scale(.9)}}
+.riseleaf{opacity:0;animation:riseleaf 1.3s ease-out forwards}
+@keyframes riseleaf{0%{opacity:0;transform:translate(0,0) scale(.4) rotate(0deg)}20%{opacity:1}100%{opacity:0;transform:translate(var(--bx,8px),-44px) scale(1) rotate(60deg)}}
+/* 动作：报警 / 追捕连线 / 礼包空投 / 圣诞树 */
+.fxalarm .ar{fill:none;stroke:#F0504D;stroke-width:3;opacity:0;animation:alarmring 1.15s ease-out infinite}
+@keyframes alarmring{0%{opacity:.85;transform:scale(.2)}100%{opacity:0;transform:scale(1.5)}}
+.fxalarm .exc{animation:excbounce .42s ease-in-out infinite alternate}
+@keyframes excbounce{from{transform:translateY(0) scale(.94)}to{transform:translateY(-5px) scale(1.06)}}
+.fxchase .cl{fill:none;stroke:#FF5A5F;stroke-width:3;stroke-linecap:round;stroke-dasharray:11 9;opacity:0;animation:chasedash 1.15s linear forwards}
+@keyframes chasedash{0%{opacity:.95;stroke-dashoffset:0}75%{opacity:.7}100%{opacity:0;stroke-dashoffset:-110}}
+.fxgift .drop{opacity:0;animation:giftdrop 1.15s cubic-bezier(.26,.08,.42,1) both,giftfade .45s ease-out 2.35s forwards}
+@keyframes giftdrop{0%{opacity:0;transform:translateY(-300px)}8%{opacity:1}82%{transform:translateY(0)}89%{transform:translateY(-11px)}95%{transform:translateY(0)}100%{opacity:1;transform:translateY(0)}}
+@keyframes giftfade{to{opacity:0}}
+.fxxmas .xglow{animation:lampbreathe 2.4s ease-in-out infinite alternate}
+.fxxmas .xstar{fill:#FFF3A8;stroke:#1D2A4A;stroke-width:1.1;opacity:0;animation:xmastwinkle 1.5s ease-in-out infinite alternate}
+@keyframes xmastwinkle{from{opacity:.15;transform:scale(.5) rotate(-10deg)}to{opacity:1;transform:scale(1.15) rotate(14deg)}}
+/* 常驻状态：S5 锁定准星 / 关押铁栏 */
+#fxReticle{opacity:0;transition:opacity .18s}
+#fxReticle.on{opacity:1}
+#fxJail{opacity:0}
+#fxJail.on{opacity:1}
+#fxJail .jbar{opacity:0}
+#fxJail.on .jbar{animation:jaildrop .42s cubic-bezier(.2,1.35,.4,1) forwards}
+@keyframes jaildrop{0%{opacity:0;transform:translateY(-50px)}100%{opacity:1;transform:translateY(0)}}
+/* 角色情绪手绘标记 */
+.tk .emote{position:absolute;left:-9px;top:-11px;width:21px;height:21px;z-index:5;pointer-events:none;display:none;filter:drop-shadow(1px 1px 0 rgba(29,42,74,.25))}
+.tk .emote.on{display:block;animation:emotebob 1.05s ease-in-out infinite alternate}
+.tk .emote svg{display:block;width:100%;height:100%}
+@keyframes emotebob{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-3px) rotate(5deg)}}
+/* 执法者出警警灯 */
+.tk.officer.duty .face::after{content:"";position:absolute;left:50%;top:-14px;width:28px;height:9px;transform:translateX(-50%);border-radius:99px;border:2px solid var(--ink);background:linear-gradient(90deg,#FF5A5F 0 33%,#3B82F6 33% 66%,#FF5A5F 66% 100%);background-size:200% 100%;animation:beacon .55s linear infinite alternate;box-shadow:0 0 8px rgba(255,90,95,.7)}
+@keyframes beacon{from{background-position:0 0;box-shadow:0 0 9px 1px rgba(255,90,95,.75)}to{background-position:100% 0;box-shadow:0 0 9px 1px rgba(59,130,246,.8)}}
+@media (prefers-reduced-motion:reduce){.fxsvg *{animation:none!important}}
+
+
+/* ---------- 日志 ---------- */
+.logbox{background:var(--card);border:var(--bd);border-radius:18px;box-shadow:var(--sh);overflow:hidden}
+.loghead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;border-bottom:3px solid var(--ink);background:#fff}
+.loghead b{font-size:13.5px;letter-spacing:.03em}
+.loghead span{font-size:11.5px;color:var(--muted);font-weight:600}
+.log{max-height:336px;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;scroll-behavior:smooth}
+.le{border:2.5px solid var(--ink);border-left-width:7px;border-radius:10px;padding:6px 10px 6px 9px;background:#fff;font-size:12px;animation:lein .25s ease-out both}
+@keyframes lein{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.le.mood{border-left-color:var(--pink)}
+.le.item{border-left-color:var(--orange)}
+.le.alarm{border-left-color:var(--red);background:#FFF0F1}
+.le.chase{border-left-color:var(--blue);background:#F0F7FF}
+.le.good{border-left-color:var(--green);background:#F1FBF4}
+.le.sys{border-left-color:#B9C2D6;background:#FAFBFD;color:var(--muted);font-size:11.5px;padding:4px 10px}
+.le .lh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:3px}
+.le .lt{font-weight:900;font-size:11px;background:var(--ink);color:#fff;border-radius:6px;padding:1px 7px;letter-spacing:.02em}
+.le .ltime{font-size:11px;font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.le .lwho{font-size:11.5px;font-weight:800;margin-left:auto;color:var(--ink)}
+.le dl{display:grid;grid-template-columns:42px minmax(0,1fr);gap:1px 8px;margin:0}
+.le dt{font-size:10.5px;font-weight:900;color:var(--muted);line-height:1.6;letter-spacing:.04em}
+.le dd{margin:0;line-height:1.55;word-break:break-word}
+.le dd.q{font-weight:700}
+
+/* ---------- 右侧卡片 ---------- */
+.card{background:var(--card);border:var(--bd);border-radius:18px;padding:13px 14px;box-shadow:var(--sh);min-width:0}
+.card h4{margin:0 0 9px;font-size:13.5px;letter-spacing:.03em;display:flex;align-items:center;gap:8px}
+.card h4::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--pink);border:2.5px solid var(--ink);display:inline-block;flex:0 0 auto}
+.card h4 span{margin-left:auto;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:0}
+
+/* 目标选择 */
+.roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rc{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:5px;border:2.5px solid var(--ink);border-radius:11px;background:#fff;padding:4px 6px;cursor:default;box-shadow:2px 2px 0 rgba(29,42,74,.8);color:var(--ink);text-align:left;transition:background .3s}
+.rc.sel{background:var(--ink);color:#fff}
+.rc .rc-e{font-size:15px;line-height:1}
+.rc .rc-n{font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc .rc-a{font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+.rc .rc-b{grid-column:1 / -1;height:5px;border-radius:99px;background:rgba(29,42,74,.16);overflow:hidden;display:block}
+.rc .rc-b i{display:block;height:100%;border-radius:99px}
+.rc .rc-al{position:absolute;top:-9px;right:-6px;font-size:13px;animation:bob .6s infinite alternate}
+.rc.alarm{background:#FFE3E8}
+
+/* 目标卡 */
+.thead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.thead .face{width:46px;height:46px;flex:0 0 auto;border-radius:50%;background:#fff;border:3px solid var(--ink);display:grid;place-items:center;font-size:24px;box-shadow:2px 3px 0 rgba(29,42,74,.82)}
+.thead .who{min-width:0}
+.thead .who b{display:block;font-size:15.5px;line-height:1.25}
+.thead .who span{font-size:11.5px;color:var(--muted);font-weight:600;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thead .tier{margin-left:auto;font-size:11.5px;font-weight:900;color:#fff;border:2.5px solid var(--ink);border-radius:99px;padding:2px 10px;white-space:nowrap;box-shadow:2px 2px 0 rgba(29,42,74,.8)}
+.abar{position:relative;height:22px;border:3px solid var(--ink);border-radius:99px;background:#fff;overflow:hidden}
+.abar i{display:block;height:100%;border-radius:99px 0 0 99px;transition:width .45s cubic-bezier(.3,.8,.3,1), background .3s}
+.abar b{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed rgba(29,42,74,.35)}
+.ascale{display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:var(--muted);margin:2px 3px 0;font-variant-numeric:tabular-nums}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px;min-height:22px}
+.tg{font-size:10.5px;font-weight:800;padding:1px 8px;border-radius:99px;border:2px solid var(--ink);background:#fff;white-space:nowrap}
+.tg.red{background:#FFE3E8}
+.tg.orange{background:#FFEBD6}
+.tg.purple{background:#E9E2FF}
+.tg.blue{background:#DCEEFF}
+.tg.gray{background:#EEF1F7}
+
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+.act{position:relative;text-align:left;border:2.5px solid var(--ink);border-radius:11px;background:#fff;padding:6px 9px 6px;cursor:default;box-shadow:2px 2px 0 rgba(29,42,74,.82);color:var(--ink);line-height:1.3;transition:background .3s, opacity .3s}
+.act b{display:block;font-size:12.5px;font-weight:900}
+.act span{display:block;font-size:10.5px;font-weight:700;line-height:1.35;margin-top:1px}
+.act.ok span{color:#1B7A4B}
+.act.no span{color:var(--muted)}
+.act.no{opacity:.56;box-shadow:none;background:#F6F3EA}
+.act.now{background:#FFF1C2;box-shadow:3px 3px 0 var(--ink);opacity:1}
+.act.now::after{content:'下一步';position:absolute;top:-9px;right:6px;font-size:9.5px;font-weight:900;background:var(--pink);color:#fff;border:2px solid var(--ink);border-radius:99px;padding:0 6px;line-height:1.5}
+.autoline{margin-top:8px;padding:6px 10px;border:2.5px solid var(--ink);border-radius:10px;background:#FFF9E8;font-size:12px;font-weight:800;line-height:1.45}
+.autoline b{color:var(--red)}
+
+/* 追逐卡 */
+.chase{border-color:var(--ink)}
+.chase.active{background:#FFF6F7;box-shadow:6px 7px 0 rgba(229,72,77,.55)}
+.chase h4::before{background:var(--red)}
+.steps{display:flex;flex-wrap:wrap;gap:3px 4px;font-size:10px;font-weight:900;margin-bottom:8px}
+.steps span{padding:1px 6px;border-radius:99px;border:2px solid var(--ink);background:#fff;color:var(--muted);white-space:nowrap}
+.steps span.on{background:var(--ink);color:#fff}
+.steps span.hot{background:var(--red);color:#fff;border-color:var(--ink)}
+.chase p{margin:0 0 8px;font-size:12px;line-height:1.55}
+.chase p b{color:var(--red)}
+.bmodes{display:flex;flex-direction:column;gap:6px}
+.bst{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;text-align:left;border:2.5px solid var(--ink);border-radius:11px;background:#fff;padding:5px 9px;cursor:default;box-shadow:2px 2px 0 rgba(29,42,74,.82);color:var(--ink)}
+.bst b{font-size:12px;font-weight:900}
+.bst span{grid-column:1;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.35}
+.bst em{grid-column:2;grid-row:1 / span 2;font-style:normal;font-size:11px;font-weight:900;padding:3px 9px;border-radius:99px;border:2px solid var(--ink);white-space:nowrap;align-self:center}
+.bst em.catch{background:var(--blue);color:#fff}
+.bst em.esc{background:var(--pink);color:#fff}
+.bst.dim{opacity:.5;box-shadow:none;background:#F6F3EA}
+.bst.wide{grid-template-columns:minmax(0,1fr) auto}
+.animcard{background:var(--card);border:var(--bd);border-radius:16px;box-shadow:var(--sh-s);padding:11px 14px;margin-bottom:14px}
+.animcard h4{margin:0 0 8px;font-size:13px;letter-spacing:.03em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.animcard h4 span{margin-left:auto;font-size:11px;color:var(--muted);font-weight:700}
+.animlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 10px}
+.animlist div{display:flex;align-items:baseline;gap:6px;font-size:11.5px;font-weight:700;border-bottom:2px dashed rgba(29,42,74,.14);padding:2px 0}
+.animlist div b{font-size:11px;font-weight:900;background:var(--ink);color:#fff;border-radius:6px;padding:0 6px;white-space:nowrap;flex:0 0 auto}
+.animlist div i{font-style:normal;margin-left:auto;color:var(--muted);font-size:10.5px;white-space:nowrap}
+
+/* 计数 */
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.kv div{border:2.5px solid var(--ink);border-radius:10px;background:#fff;padding:4px 9px;box-shadow:2px 2px 0 rgba(29,42,74,.8);font-size:11.5px;font-weight:700;line-height:1.35}
+.kv div b{display:block;font-size:14.5px;font-variant-numeric:tabular-nums;font-weight:900}
+.kv div.off b{color:var(--muted)}
+.kv div.on b{color:var(--red)}
+
+/* ---------- 规则表 ---------- */
+.sec{margin-top:26px}
+.sech{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:8px;margin-bottom:12px;border-bottom:4px solid var(--ink)}
+.sech .no{font-size:12px;font-weight:900;letter-spacing:.06em;background:var(--ink);color:var(--card);padding:2px 9px;border-radius:8px}
+.sech h3{margin:0;font-size:clamp(19px,2.2vw,24px)}
+.sech .hint{margin-left:auto;color:var(--muted);font-size:12.5px;font-weight:600}
+.tbl{border:var(--bd);border-radius:16px;box-shadow:var(--sh-s);overflow:auto;background:var(--card);margin-bottom:14px}
+table.rt{border-collapse:collapse;width:100%;min-width:860px;font-size:12px}
+.rt th{background:var(--ink);color:#fff;text-align:left;font-size:11.5px;letter-spacing:.03em;padding:7px 10px;white-space:nowrap}
+.rt td{padding:7px 10px;border-bottom:2px dashed rgba(29,42,74,.16);vertical-align:top;line-height:1.55}
+.rt tr:last-child td{border-bottom:0}
+.rt td.id{font-weight:900;font-size:11.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rt td.act{font-weight:800}
+.rt td.q{color:#34425F}
+.rt td.res{font-weight:700}
+.rt tr.sub td{background:var(--ink);color:#fff;font-weight:900;font-size:12px;padding:5px 10px;letter-spacing:.04em}
+.rt tr:nth-child(even) td:not(.no){background:rgba(255,246,228,.45)}
+.rt tr.dim td{color:var(--muted)}
+.st{display:inline-block;font-size:10px;font-weight:800;padding:0 6px;border-radius:99px;border:2px solid var(--ink);line-height:1.6;white-space:nowrap}
+.st.on{background:var(--green);color:#fff}
+.st.warn{background:var(--orange);color:#fff}
+.st.kd{background:var(--yellow)}
+
+/* ---------- 页脚 ---------- */
+footer{margin-top:26px;padding-top:14px;border-top:4px dashed var(--ink);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:flex-start}
+footer p{margin:0;font-size:12px;line-height:1.7;color:#3B4A6B;max-width:78ch}
+footer .links{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+footer .links a{font-size:12px;font-weight:800;text-decoration:none;border:2.5px solid var(--ink);border-radius:99px;padding:4px 11px;background:#fff;box-shadow:2px 2px 0 rgba(29,42,74,.8)}
+footer .links a:hover{background:var(--yellow)}
+
+@media (max-width:1040px){
+  .main{grid-template-columns:1fr}
+  .clock{margin-left:0}
+  .nav{margin-left:0;width:100%}
+}
+@media (max-width:640px){
+  .wrap{padding:14px 12px 44px}
+  .roster{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .acts{grid-template-columns:1fr}
+  .tk .nm{font-size:9px;padding:0 2px}
+  .tk .face{width:30px;height:30px;font-size:15px}
+  .tk.monster canvas{width:48px;height:48px}
+  .bub{max-width:130px;font-size:10.5px}
+  .sech .hint{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <span class="badge">交互触发测试台 · DEMO</span>
+  <h1>捣蛋鬼 × 小镇 NPC <small>做什么 · 说什么 · 在什么条件下触发 · 有什么结果</small></h1>
+  <div class="clock"><b id="clk">D1 09:00</b><span id="clkSub">第 0 步 · 1 步 = 1 小时</span></div>
+  <div class="live"><i></i>全自动演算中 · 无需操作</div>
+  <nav class="nav">
+    <a href="捣蛋鬼_角色小传与参数_Demo.html">小传与参数 ↗</a>
+    <a href="捣蛋鬼_角色姿势模组.html">姿势模组 ↗</a>
+  </nav>
+</header>
+
+<div class="main">
+  <!-- 左：小镇 + 日志 -->
+  <div class="col">
+    <div class="mapbox" id="mapbox">
+      <svg viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-label="枫糖镇地图：8 条道路、10 个镇民角色与 9 个标准地块（S3-01–S3-10）">
+        <g id="town"></g>
+      </svg>
+      <svg class="fxsvg" id="ambSvg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+      <div class="layer" id="layer"></div>
+      <svg class="fxsvg top" id="vfxSvg" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
+    </div>
+    <div class="roamline" id="roamLine"></div>
+    <div class="mapfoot">
+      <span class="animbadge" id="animName">🎬 <b>舔棒棒糖·滑行</b></span>
+      <div class="legend2">
+        <span>🚨 已报警</span><span>💤 岗位停滞</span><span>💢 被折腾记录</span>
+      </div>
+      <div class="mapnote">枫糖镇 · 8 条道路 · 10 位镇民全镇乱走 · 普通行走 / 热气球飞行（4 次/周 · 42 步冷却）· 可换其他角色包同镇测试</div>
+    </div>
+
+    <div class="logbox">
+      <div class="loghead"><b>事件流 · 每条都按「条件 → 做什么 → 说什么 → 结果」记录</b><span id="logCount">共 0 条</span></div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+
+  <!-- 右：自动演算面板（只读） -->
+  <div class="col">
+    <div class="card">
+      <h4>角色状态 <span>自动轮换 · 高亮 = 当前目标</span></h4>
+      <div class="roster" id="roster"></div>
+    </div>
+
+    <div class="card">
+      <h4>当前目标 · 自动决策 <span id="tHint">每步 = 1 小时 · 只读</span></h4>
+      <div class="thead" id="thead"></div>
+      <div class="abar" id="abar"></div>
+      <div class="ascale"><span>0 敌视</span><span>20</span><span>40</span><span>60 初始</span><span>80</span><span>100</span></div>
+      <div class="tags" id="tags"></div>
+      <div class="autoline" id="autoNow">自动演算准备中…</div>
+      <div class="acts" id="acts"></div>
+    </div>
+
+    <div class="card chase" id="chaseCard"><h4>报警 · 执法者追逐 <span id="chaseTag">待机</span></h4><div id="chaseBody"></div></div>
+
+    <div class="card">
+      <h4>计数器 <span>只读 · 每日次数在 00:00 重置</span></h4>
+      <div class="kv" id="kv"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== 规则总表 ===================== -->
+<section class="sec" id="rules">
+  <div class="sech">
+    <span class="no">RULES</span>
+    <h3>交互触发规则总表</h3>
+    <span class="hint">与演示引擎一一对应；数值取 v5《02 参数总表》</span>
+  </div>
+
+  <div class="animcard">
+    <h4>动作 → 循环动画对照（8 套 × 16 帧，全部已接入）<span>地图左下角动画徽章随动作实时切换</span></h4>
+    <div class="animlist">
+      <div><b>待机</b>舔棒棒糖·滑行<i>lollipop · 12fps</i></div>
+      <div><b>沿路走动</b>滑板·礼炮巡游<i>skate_party · 12fps</i></div>
+      <div><b>专属恶作剧</b>甜甜圈·蹦床弹跳<i>donut · 12fps</i></div>
+      <div><b>入侵开派对</b>热气球·升空摇摆<i>balloon · 12fps</i></div>
+      <div><b>撒糖</b>万圣讨糖·蹦跳<i>trick_or_treat · 12fps</i></div>
+      <div><b>礼包空投</b>独轮车·摇摆平衡<i>unicycle · 12fps</i></div>
+      <div><b>安放圣诞树</b>万圣夜·月光滑板<i>halloween_skate · 12fps</i></div>
+      <div><b>追逐锁定 / 螺旋脱锁 / 喷气背包</b>喷气背包·冲刺<i>jetpack · 14fps</i></div>
+    </div>
+  </div>
+
+  <div class="tbl">
+    <table class="rt">
+      <thead><tr><th style="width:108px">编号</th><th style="width:24%">触发条件</th><th style="width:24%">做什么</th><th style="width:26%">说什么</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr class="sub"><td colspan="5">一、日常 · 情绪（常规技能）</td></tr>
+        <tr><td class="id">R-PASS<br>路过扰动</td><td>捣蛋鬼移动经过，距居民 ≤1.5 格（180px）；站着不动为 0</td><td class="act">沿路网走过去，路过时掀一下门帘 / 蹭一下摊位</td><td class="q">居民：「……又路过，又掀我家门帘。」<br>捣蛋鬼：「借过借过，顺手。」</td><td class="res">好感 −5。<b>不记「被折腾」、不触发报警</b>；可连续每步一次（每步 −5、自然 +1，净值 −4）</td></tr>
+        <tr><td class="id">R-PARTY<br>入侵开派对</td><td>1 格内；随机事件</td><td class="act">闯进店/家开派对（只动情绪，不扣资源）</td><td class="q">≥60：「行吧别砸东西。」<br>21–59：「谁让你进来的！」<br>≤20：「出去！我要报警了！」</td><td class="res">≥60：好感 +3；<br>21–59：好感 −4，记被折腾 10 步；<br>≤20：视同被整蛊 → 触发报警判定（不再额外扣好感）</td></tr>
+        <tr><td class="id">R-SOOTHE<br>帮它收拾</td><td>该居民有「被折腾」记录（剩 1–10 步）</td><td class="act">玩家 / 邻居替它收拾残局（该事件的专属解法）</td><td class="q">居民：「……算了，你也不是头一回。」</td><td class="res">好感 +8；清除被折腾记录。不回退恶作剧冷却、不改公共库存</td></tr>
+        <tr><td class="id">R-CALM<br>口头劝和</td><td>随时；不消耗资源</td><td class="act">讲两句道理，把两只手一摊</td><td class="q">居民：「行行行，看在你面子上。」</td><td class="res">好感 +3</td></tr>
+        <tr><td class="id">R-TICK<br>自然回升</td><td>每步（每 1 小时）自动</td><td class="act">没人管它，时间自己过</td><td class="q">—</td><td class="res">好感 +1，<b>封顶 60</b>（初始值，不超）</td></tr>
+        <tr><td class="id">E-LOOK<br>外观轮换</td><td>每 3–5 步（单形态最长 10 步）</td><td class="act">换 8 种身体 / 8 种载具</td><td class="q">—</td><td class="res">纯表现，不影响数值（本演示只固定用两套循环动画：滑板 = 日常，喷气 = 追逐）</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tbl">
+    <table class="rt">
+      <thead><tr><th style="width:108px">槽位 · 目标</th><th style="width:24%">触发条件</th><th style="width:24%">做什么</th><th style="width:26%">说什么</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr class="sub"><td colspan="5">二、针对某个角色的专属恶作剧（10 槽位已填满：执法者 + 9 位居民，S3-10 为流动邮差）</td></tr>
+      </tbody>
+      <tbody id="slotRows"></tbody>
+      <tbody>
+        <tr class="dim"><td colspan="5">槽位触发统一前置：捣蛋鬼与目标同处 1 格（≤120px）内 · 该居民「被整蛊」冷却已就绪（24 步）· 捣蛋鬼未被关押且未被追捕。命中后双方台词见「说什么」，结算见「结果」。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tbl">
+    <table class="rt">
+      <thead><tr><th style="width:108px">编号</th><th style="width:24%">触发条件</th><th style="width:24%">做什么</th><th style="width:26%">说什么</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr class="sub"><td colspan="5">三、物质产出（物品进世界，居民 / 玩家拾取）</td></tr>
+        <tr><td class="id">D-CANDY<br>撒糖</td><td>1 格内有居民；每日 ≤3 次（当前 x/3）</td><td class="act">抖开糖袋，喷出 22 颗糖果（落地 6 秒可拾取）</td><td class="q">居民：「糖？……这次没下药吧？」<br>捣蛋鬼：「见者有份，甜不甜另说。」</td><td class="res">范围内居民各 好感 +1（拾取口径 P19）；不占社区库存</td></tr>
+        <tr><td class="id">D-GIFT<br>礼包空投</td><td>1 格内有居民；每日 ≤2 次；同屏 ≤8</td><td class="act">空投 1 个彩带礼盒（落地 32 秒，开盒 10 颗糖 + 6 种惊喜各 1/6）</td><td class="q">普通：「……这次不是空盒吧？」<br>空盒：「……盒子是空的。」</td><td class="res">5/6 好感 +2；1/6 空盒 好感 −3</td></tr>
+        <tr><td class="id">D-XMAS<br>安放圣诞树</td><td>1 格内有居民；每日 1 棵；同屏 ≤5</td><td class="act">放一棵带彩灯礼盒的圣诞树（存 5 日，可一键收起）</td><td class="q">居民：「谁在门口放了棵树？……还挺好看。」</td><td class="res">范围内居民 +1；临时装饰，不写入资源目录、不算永久建筑</td></tr>
+        <tr><td class="id">D-ART<br>礼炮 / 彩纸</td><td>每日 2 次</td><td class="act">多点彩纸爆发 / 全屏大爆炸（合并计 1 次）</td><td class="q">—</td><td class="res">纯表现；礼炮好感 +1、彩纸 0；不造成资源损失</td></tr>
+        <tr class="dim"><td class="id">D-PUMPKIN<br>南瓜</td><td>仅万圣节（当前 12-24 不满足 → 本演示不开放）</td><td class="act">喷 3 个南瓜</td><td class="q">—</td><td class="res">+1，可作早餐店原料；1 次/日</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tbl">
+    <table class="rt">
+      <thead><tr><th style="width:108px">状态 / 编号</th><th style="width:24%">触发条件</th><th style="width:24%">做什么</th><th style="width:26%">说什么</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr class="sub"><td colspan="5">四、报警 → 追逐 → 抓捕 / 飞走（状态机 S1–S9；flags 位掩码 bit0–bit10）</td></tr>
+        <tr><td class="id">S1<br>A-ALARM</td><td>好感 0–20，且在 1 格内被整蛊（专属恶作剧 / ≤20 时被开派对）；不在抓捕冷却</td><td class="act">居民只发 🚨 气泡——不动手、不结伙、不改任何资源</td><td class="q">居民：「🚨 我要报警！」</td><td class="res">写入 reporter_id / 好感 / 步时；执法者将在 1 步内接收（若在抓捕冷却 → 本次报警不受理）</td></tr>
+        <tr><td class="id">S2–S4<br>A-DISPATCH</td><td>报警后第 1 步内</td><td class="act">执法者读取编号 TM-001 → 同意行动 → 乘载具（195 px/s = 步行 150 ×1.3）携警械从警署出发，提前量拦截</td><td class="q">执法者：「TM-001，又见面了。」</td><td class="res">进入 2 格（240px）检索范围 → 锁定（bit6 LOCKED），冲刺 263.25 px/s，进入 S5</td></tr>
+        <tr><td class="id">S5<br>A-CHASE</td><td>锁定：D = 1.5 格（180px）＞ 贴脸 0.5 格（60px）；步内 60 秒</td><td class="act">捣蛋鬼选一种脱身方式：常规 / 螺旋 / 热气球飞行 / 喷气背包 / 高速乱飞</td><td class="q">捣蛋鬼：「追不上——我先走一步！」</td><td class="res"><b>3 种必抓</b>（常规 / 热气球飞行 / 喷气背包）；<b>2 种可脱</b>（螺旋 / 高速乱飞，须爆发冷却就绪且未贴脸）：爆发窗口拉开 ＞180px → S7 飞走；否则贴脸 60px → S6 抓捕</td></tr>
+        <tr><td class="id">S6<br>A-JAIL</td><td>D ≤ 0.5 格（60px）贴脸</td><td class="act">关进警署（4 步）</td><td class="q">捣蛋鬼：「轻点轻点，我这身毛不好洗。」</td><td class="res">关押 4 步，剩 ≤2 步时翻窗逃狱；抓捕冷却 18 步（防连环报警）；爆发冷却 3 步</td></tr>
+        <tr><td class="id">S9<br>A-ESCAPE</td><td>关押中剩 ≤2 步</td><td class="act">换身体、踩喷气背包，从警署侧窗翻出去</td><td class="q">捣蛋鬼：「关押不算搬家，反正我也没有家。」</td><td class="res">恢复自由；抓捕冷却继续倒数（18 步）</td></tr>
+        <tr class="dim"><td class="id">S7 / S8<br>A-LOST</td><td>S7：飞走脱离检索范围；S8：脱锁后 8 步内没再进入检索范围</td><td class="act">起飞脱离 / 追逐中止</td><td class="q">—</td><td class="res">本轮结束 → S9 冷却 18 步。本演示追逐 1 步内出结果，8 步超时分支通常不触发</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tbl">
+    <table class="rt">
+      <thead><tr><th style="width:108px">编号</th><th style="width:24%">触发条件 / 参数</th><th style="width:24%">做什么</th><th style="width:26%">判定 / 计算</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr class="sub"><td colspan="5">五、热气球 × 飞行（v5 P75–P79：热气球就是飞行载具；≤430px 走路，＞430px 且额度 / 冷却允许才起飞）</td></tr>
+        <tr><td class="id">F-LIFT<br>热气球起飞</td><td>到目标的步行路网距离 ＞ 430px（≈3.6 格）· 本周飞行次数未用完 · 冷却 = 0</td><td class="act">就地充气升空，热气球 ×1.35 直飞（229.5 px/s = 170×1.35），越过屋顶 / 河面后落地</td><td class="q">—</td><td class="res">不耗额外步数；<b>每次飞行扣 1 次周额度</b>并进入 <b>42 步</b>飞行冷却；动画切「热气球·升空摇摆」</td></tr>
+        <tr><td class="id">F-QUOTA<br>每周飞行次数</td><td>1 周 = 7 日 × 24 步 = 168 步；飞行冷却 42 步；额度 4 次/周</td><td class="act">每周一 00:00 额度归零（冷却不归零，防止周日 23:00 飞完周一 00:00 再飞）</td><td class="q">168 ÷ 42 = <b>4 次/周</b>：额度 4 与冷却 42 步双重卡位，4 × 42 = 168 刚好排满一周</td><td class="res">一周最多 4 次；额度或冷却用尽 → 只能普通行走（沿 8 条路网滑板），日志写明原因</td></tr>
+        <tr><td class="id">F-PURSUIT<br>飞时被警察追上</td><td>S5 被锁定（D = 180px）时用热气球飞行</td><td class="act">热气球 229.5 px/s ＜ 执法者锁定冲刺 263.25 px/s（195×1.35）</td><td class="q">相对 −33.75 px/s；3 秒爆发被追近 101.25px：180 → 78.75px（仍 ＞ 60px 贴脸线），再约 0.2 秒进 60px</td><td class="res"><b>会被追上 → S6 抓捕</b>（热气球是唯一「爆发内不贴脸但整步必抓」的方式：整步平均相对 −93.25 px/s）；热气球不能甩警，想脱锁只能靠螺旋冲刺 / 高速乱飞</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>
+  <p>口径：数值取 v5《02 参数总表》（初始好感 60、恶作剧 −24、自然 +1 封顶 60、报警 0–20 且 1 格内被整蛊、执法者 195 / 锁定 263.25 / 贴脸 60px / 检索 2 格 / 抓捕冷却 18 步；热气球飞行 = 170×1.35 = 229.5 px/s，每周 4 次（168 步 ÷ 42 步冷却），飞行中被锁定 263.25 px/s 必被追上 → S6 抓捕）。地图为通用小镇「枫糖镇」：8 条命名道路（北街、东街、南街、西街、中央巷、警署路、北出口路、南出口路）+ 13 个停留点（9 栋功能建筑门口，以及菜园口、中央广场口、河畔集市口、池塘口）。9 个功能建筑与槽位 S3-01–S3-09 一一对应（警署、杂货铺、修理铺、羊圈、图书馆、规划工作室、物流站、酒馆舞台、游客中心），S3-10 由没有固定店铺的流动邮差占用（常在中央广场口，全镇乱走）；其他角色包进场时按槽位替换居民即可共用同一张镇图；北侧镇口牌坊与南北出镇路预留为后续多角色包进出接口。示意地图的距离为演示缩放；实际交互以 120px = 1 格、每步 60 秒追击计算。镇民只被动困扰、吐槽、投诉、报警，绝不结伙反击；捣蛋鬼不改公共库存、不删存档。<br>全自动演示：无需任何点击——每约 2.3 秒推进 1 步（1 小时）：镇上 10 位镇民（9 位居民 + 执法者）会在 8 条道路串联的停留点间到处乱走（当前目标会站定配合交互）→ 捣蛋鬼按步行路网距离自动选「普通行走（沿路网滑板，≤430px）」或「热气球飞行（×1.35＝229.5 px/s，直飞越过屋顶 / 河面，＞430px；每周 4 次、每次后冷却 42 步）」→ 路过扰动 −5 → 专属恶作剧 −24 → 冷却期反复开派对把好感压到敌视档（≤20）→ 敌视后再被整蛊触发 🚨 → 执法者 1 步内接单并锁定 → 随机抽脱身方式（螺旋 / 高速乱飞脱锁；常规 / 热气球飞行 / 喷气背包被抓）→ 关押 4 步、剩 2 步逃狱 → 抓捕冷却结束后轮换下一位镇民，无限循环。普通行走、热气球飞行、恶作剧、派对、撒糖、礼包、圣诞树与追逐各切一套循环动画（热气球飞行与派对共用「热气球·升空摇摆」）；撒糖时还会触发糖袋爆点（扩散环 + 放射星线 + 彩纸）与 22 颗糖果抛撒落地特效（参考 v2.6，落地停留约 6 秒）。<br>手绘矢量特效层（不依赖抠图）：常驻有云影、河面波光、池塘涟漪、炊烟、落叶、蝴蝶、小鸟、萤火虫与路灯呼吸光；动作有行走尘土、滑板速度线、起飞气浪与飞行尾迹、恶作剧漫画爆星与头顶眩晕、派对放射光 / 气球 / 音符 / 彩纸、安抚爱心新叶、报警警铃感叹牌、追捕虚线、S5 锁定准星、关押铁栏、空投降落伞礼盒、圣诞树星光，以及镇民情绪手绘标记（生气 / 冒汗 / 亲近）。</p>
+  <div class="links">
+    <a href="捣蛋鬼_角色小传与参数_Demo.html">角色小传与参数</a>
+    <a href="捣蛋鬼_角色姿势模组.html">姿势模组</a>
+    <a href="捣蛋鬼角色包_v5_参数化设定表.xlsx">v5 设定表</a>
+  </div>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ================= 基础工具 ================= */
+  var $ = function (s) { return document.querySelector(s); };
+  var rnd = (function () { var a = 20261224; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+  /* ================= 数据：节点与居民 ================= */
+  var NODES = {
+    repair:    { px: 170, py: 112, tx: 170, ty: 138, side: 'top',    tr: [224, 119] },
+    library:   { px: 350, py: 112, tx: 350, ty: 138, side: 'top',    tr: [296, 121] },
+    planning:  { px: 530, py: 112, tx: 530, ty: 138, side: 'top',    tr: [580, 120] },
+    logistics: { px: 716, py: 112, tx: 716, ty: 138, side: 'top',    tr: [770, 118] },
+    police:    { px: 894, py: 318, tx: 824, ty: 282, side: 'right',  tr: [932, 306] },
+    grocer:    { px: 722, py: 524, tx: 722, ty: 428, side: 'bottom', tr: [772, 523] },
+    stage:     { px: 535, py: 524, tx: 535, ty: 428, side: 'bottom', tr: [590, 523] },
+    visitor:   { px: 345, py: 524, tx: 345, ty: 428, side: 'bottom', tr: [398, 522] },
+    shepherd:  { px: 158, py: 524, tx: 158, ty: 428, side: 'bottom', tr: [88, 520] }
+  };
+
+  var RES = [
+    { id: 'grocer', name: '杂货铺铺主', short: '杂货铺', emoji: '🛒', node: 'grocer', slot: 'S3-02', job: '杂货铺 · 食材与日用品',
+      trick: '把整店价签全贴到天花板上，再把面粉和石料对调半格',
+      sM: '全场两元，概不赊账——反正你也看不懂价签。', sR: '……这袋是面粉还是石料？我标了三次价了！',
+      sPass: '……又路过，又掀我家门帘。', sPartyY: '行吧行吧，别砸东西。', sPartyN: '谁让你进来的！', sPartyH: '出去！我要报警了！',
+      sGift: '……这次不是空盒吧？', sEmpty: '……盒子是空的。', sCandy: '糖？……这次没下药吧？', sXmas: '谁在门口放了棵树？……还挺好看。',
+      sSoothe: '……算了，你也不是头一回。', sCalm: '行行行，看在你面子上。', sAlarm: '🚨 我要报警！' },
+    { id: 'repair', name: '修理匠老奶奶', short: '修理铺', emoji: '🔧', node: 'repair', slot: 'S3-03', job: '修理铺 · 工具与修补',
+      trick: '把工具排成一列挂上工牌，扳手写着「已转岗」',
+      sM: '奶奶，它们今天集体转岗，您先歇着。', sR: '我的钳子怎么都排上队了？还戴工牌……',
+      sPass: '……又在我门口转悠。', sPartyY: '人多热闹，别碰我的收音机。', sPartyN: '我这把老骨头经不起闹腾，出去！', sPartyH: '我喊执法者了！',
+      sGift: '哟，还知道带东西来。', sEmpty: '……空的？拿我寻开心呢。', sCandy: '牙口还行，来一颗。', sXmas: '放这儿吧，我给你接根灯线。',
+      sSoothe: '……工具归位就行，下回别这样。', sCalm: '看在你说了句人话。', sAlarm: '🚨 我要报警！' },
+    { id: 'shepherd', name: '牧羊人', short: '羊圈', emoji: '🐑', node: 'shepherd', slot: 'S3-04', job: '羊圈 · 羊群与毛料',
+      trick: '给每只羊挂上不同音高的铃铛，凑成一支合唱团',
+      sM: '羊一只没动，我只是给它们配了声部。', sR: '羊没少，可它们现在一走路就唱《卡农》……',
+      sPass: '……羊都认识你了，别带坏它们。', sPartyY: '行，别吓着羊。', sPartyN: '羊圈不是开派对的地方！', sPartyH: '再不走我叫执法者了！',
+      sGift: '羊不吃这个吧？……我替它们收着。', sEmpty: '……空盒子，羊都笑了。', sCandy: '这糖羊能吃吗？……我先尝尝。', sXmas: '树绑结实点，羊会啃。',
+      sSoothe: '铃铛一对一对摘，谢了。', sCalm: '行吧，羊没事就行。', sAlarm: '🚨 我要报警！' },
+    { id: 'pope', name: '教皇', short: '图书馆', emoji: '📚', node: 'library', slot: 'S3-05', job: '图书馆 · 书籍与咖啡',
+      trick: '给整座图书馆的书夹上同一张书签：「下次一定归类」',
+      sM: '活页夹是门艺术，重复是它的修辞。', sR: '三百本书夹着同一句话……你到底想表达几遍？',
+      sPass: '……脚步轻点，这是图书馆。', sPartyY: '……安静地办，可以。', sPartyN: '图书馆内禁止喧哗。', sPartyH: '请立刻离开，否则我报警。',
+      sGift: '……里面不是禁书吧？', sEmpty: '空盒。也是一种留白。', sCandy: '……图书馆里吃糖？下不为例。', sXmas: '放在阅览室门口，别挡消防通道。',
+      sSoothe: '书签抽掉，书归位，就好。', sCalm: '你的修辞进步了一点。', sAlarm: '🚨 我要报警。' },
+    { id: 'planning', name: '规划师', short: '规划室', emoji: '📐', node: 'planning', slot: 'S3-06', job: '规划工作室 · 图纸',
+      trick: '把三张总规图折成合规纸飞机，还能压平复原',
+      sM: '我替你做了一次可行性试飞。', sR: '我的总规图在飞……行吧，折得还挺标准。',
+      sPass: '……又路过？别踩我刚画的线。', sPartyY: '派对也算公共空间？……行，审批通过。', sPartyN: '没报批的派对一律算违建。', sPartyH: '我要报警，不能纵容你。',
+      sGift: '……这盒子符合容积率吗？', sEmpty: '空盒，审批不通过。', sCandy: '糖纸别乱扔，垃圾分类。', sXmas: '临时构筑物，记得到期自拆。',
+      sSoothe: '图纸压平了？专业。', sCalm: '讲道理我还是听的。', sAlarm: '🚨 我要报警！' },
+    { id: 'logistics', name: '机械维修师', short: '物流站', emoji: '🚁', node: 'logistics', slot: 'S3-07', job: '物流站 · 无人机与包裹',
+      trick: '把三号无人机改成心形航线，包裹照常准时送达',
+      sM: '准点率没掉，好评率还涨了，别客气。', sR: '包裹是没晚，可客户问我无人机为什么比心……',
+      sPass: '……别对着螺旋桨招手。', sPartyY: '行，包裹别乱飞就行。', sPartyN: '仓库重地，闲人免进。', sPartyH: '我报警了，真的。',
+      sGift: '包裹？签收码多少？', sEmpty: '……空包？你这单号查不到啊。', sCandy: '糖我收下，运单号发你。', sXmas: '树放传送带上？行，我给它贴个标。',
+      sSoothe: '航线改回来就没事了。', sCalm: '行，程序上给你过。', sAlarm: '🚨 我要报警！' },
+    { id: 'stage', name: '音乐剧演员', short: '酒馆舞台', emoji: '🎭', node: 'stage', slot: 'S3-08', job: '酒馆舞台 · 歌单与话筒',
+      trick: '在歌单末尾追加 47 首「安可」，话筒裹上一层金箔',
+      sM: '观众要安可，我只是帮你把歌单续到底。', sR: '第 48 首安可了……我的嗓子要罢工了！',
+      sPass: '……你又在侧幕探头。', sPartyY: '安可！这场我加演！', sPartyN: '我在背台词，你出去。', sPartyH: '我要报警，这太过分了。',
+      sGift: '化妆间有人送花？……是你啊。', sEmpty: '空盒子？好一个讽刺道具。', sCandy: '润喉糖？你总算做个人。', sXmas: '舞台边有棵树……也行，很歌舞剧。',
+      sSoothe: '歌单删回 3 首就行。', sCalm: '行吧，看在你捧场的份上。', sAlarm: '🚨 我要报警！' },
+    { id: 'visitor', name: '游客', short: '游客中心', emoji: '🧳', node: 'visitor', slot: 'S3-09', job: '游客中心 · 行李与地图',
+      trick: '在他每一张地图上盖「捣蛋鬼出没（其实没有）」红章',
+      sM: '盖章等于签到，你只是没赶上他上班。', sR: '我照着地图找了三个小时，连个影子都没见着！',
+      sPass: '……你也来旅游？', sPartyY: '哇，当地特色派对？我参加！', sPartyN: '我行李还在里面，你别进来！', sPartyH: '我要报警，这里的治安呢！',
+      sGift: '纪念品？谢谢你啊！', sEmpty: '……空盒纪念品，也是一种纪念。', sCandy: '特产糖果？好吃！', sXmas: '这棵树好出片，帮我拍一张！',
+      sSoothe: '哦，章能擦掉，那就没事。', sCalm: '行行，游客不跟本地人计较。', sAlarm: '🚨 我要报警！' },
+    { id: 'postman', name: '邮差阿信', short: '邮差', emoji: '📮', node: 'plaza', home: 'plaza', slot: 'S3-10', job: '流动邮差 · 全镇送信（没有固定店铺）',
+      trick: '把全镇信箱的收件口都贴上「本户已搬家（搬到对面）」',
+      sM: '您的信已改投对面，邮资照付。', sR: '我按地址送了十户，全说搬到对面——对面又是对面！',
+      sPass: '……又是你？信别塞错门。', sPartyY: '行啊，人多热闹，我送完这摞信就来。', sPartyN: '我一车信还没送完呢，改天！', sPartyH: '你再闹我就去报案！',
+      sGift: '寄给我的？我看看邮戳……', sEmpty: '空包？这单退件。', sCandy: '跑腿的正缺这口甜的。', sXmas: '树上挂个信箱，寄信方便。',
+      sSoothe: '地址改回来就行，我重投一遍。', sCalm: '行吧，跑腿的不跟人计较。', sAlarm: '🚨 我要报警！' },
+    { id: 'officer', name: '执法者', short: '警署', emoji: '👮', node: 'police', slot: 'S3-01', job: '警署 · 巡逻与抓捕', officer: true,
+      trick: '在巡逻表上批「今日休假」，把哨子涂成静音',
+      sM: '警官，系统显示您今日休假，请注意休息。', sR: '谁在值班表上批了我的假？我的哨子怎么没声了？',
+      sPass: '……你在我岗亭前晃什么？', sPartyY: '……下不为例，别影响巡逻。', sPartyN: '妨碍执法，立刻离开。', sPartyH: '🚨 我直接把你铐上。',
+      sGift: '……这是贿赂吗？……我收了，下不为例。', sEmpty: '空盒？想讹我？', sCandy: '执勤中……算了，一颗。', sXmas: '警署门口放树，算你懂点事。',
+      sSoothe: '假条撤了，哨子洗了，行。', sCalm: '行了，别妨碍公务。', sAlarm: '🚨 值班台？我自己就是值班台——把他抓起来！', sChaseM: 'TM-001，又见面了。' }
+  ];
+  var BY = {};
+  RES.forEach(function (r) { r.aff = 60; BY[r.id] = r; });
+  var RESIDENTS = RES.filter(function (r) { return !r.officer; });
+
+  /* ================= 小镇路网：8 条道路 + 13 个停留点 ================= */
+  var NODE_CN = { repair: '修理铺', library: '图书馆', planning: '规划室', logistics: '物流站', police: '警署', shepherd: '羊圈', visitor: '游客中心', stage: '酒馆舞台', grocer: '杂货铺' };
+  var SPOTS = {};
+  ['repair', 'library', 'planning', 'logistics', 'shepherd', 'visitor', 'stage', 'grocer', 'police'].forEach(function (k) {
+    SPOTS[k] = { id: k, x: NODES[k].tx, y: NODES[k].ty, name: NODE_CN[k] + '门口', tr: NODES[k].tr, dir: (k === 'police' || k === 'logistics' || k === 'grocer') ? -1 : 1 };
+  });
+  SPOTS.garden = { id: 'garden', x: 262, y: 138, name: '菜园口', tr: [214, 154], dir: 1 };
+  SPOTS.plaza  = { id: 'plaza',  x: 480, y: 138, name: '中央广场口', tr: [424, 216], dir: 1 };
+  SPOTS.market = { id: 'market', x: 440, y: 428, name: '河畔集市口', tr: [450, 394], dir: 1 };
+  SPOTS.pond   = { id: 'pond',   x: 300, y: 428, name: '池塘口', tr: [280, 404], dir: 1 };
+
+  var ROADS = ['北街', '东街', '南街', '西街', '中央巷', '警署路', '北出口路', '南出口路'];
+  var RV = {
+    tl0: [122, 138], repair: [170, 138], garden: [262, 138], j1: [300, 138], library: [350, 138],
+    gate: [440, 138], plaza: [480, 138], planning: [530, 138], logistics: [716, 138], tr0: [766, 138],
+    te0: [792, 164], policeJ: [792, 282], police: [824, 282], eb0: [792, 402],
+    eb1: [766, 428], grocer: [722, 428], stage: [535, 428], market: [440, 428], visitor: [345, 428],
+    pond: [300, 428], shepherd: [158, 428], sb1: [122, 428], sb2: [96, 402], wb2: [96, 164],
+    nEnd: [440, 44], sEnd: [440, 520]
+  };
+  var RE = [];
+  function arcMid(cx, cy, r, a0, a1) {
+    var pts = [], n = 6;
+    for (var i = 1; i < n; i++) {
+      var a = (a0 + (a1 - a0) * i / n) * Math.PI / 180;
+      pts.push([+(cx + r * Math.cos(a)).toFixed(2), +(cy + r * Math.sin(a)).toFixed(2)]);
+    }
+    return pts;
+  }
+  function roadEdge(a, b, road, mid) {
+    var pts = [[RV[a][0], RV[a][1]]].concat(mid || []).concat([[RV[b][0], RV[b][1]]]);
+    var len = 0, i;
+    for (i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    RE.push({ a: a, b: b, road: road, pts: pts, len: len });
+  }
+  // 1 北街（含修理铺/菜园口/图书馆/广场口/规划室/物流站）
+  [['tl0', 'repair'], ['repair', 'garden'], ['garden', 'j1'], ['j1', 'library'], ['library', 'gate'], ['gate', 'plaza'], ['plaza', 'planning'], ['planning', 'logistics'], ['logistics', 'tr0']].forEach(function (e) { roadEdge(e[0], e[1], '北街'); });
+  // 2 东街（含东北圆角）
+  roadEdge('tr0', 'te0', '东街', arcMid(766, 164, 26, -90, 0));
+  roadEdge('te0', 'policeJ', '东街');
+  roadEdge('policeJ', 'eb0', '东街');
+  // 3 警署路
+  roadEdge('policeJ', 'police', '警署路');
+  // 4 南街（含东南、西南圆角）
+  roadEdge('eb0', 'eb1', '南街', arcMid(766, 402, 26, 0, 90));
+  [['eb1', 'grocer'], ['grocer', 'stage'], ['stage', 'market'], ['market', 'visitor'], ['visitor', 'pond'], ['pond', 'shepherd'], ['shepherd', 'sb1']].forEach(function (e) { roadEdge(e[0], e[1], '南街'); });
+  roadEdge('sb1', 'sb2', '南街', arcMid(122, 402, 26, 90, 180));
+  // 5 西街（含西北圆角）
+  roadEdge('sb2', 'wb2', '西街');
+  roadEdge('wb2', 'tl0', '西街', arcMid(122, 164, 26, 180, 270));
+  // 6 中央巷：北街 ⇄ 中央石桥 ⇄ 南街
+  roadEdge('j1', 'pond', '中央巷');
+  // 7 北出口路 / 8 南出口路
+  roadEdge('gate', 'nEnd', '北出口路');
+  roadEdge('market', 'sEnd', '南出口路');
+
+  var RADJ = {};
+  RE.forEach(function (e, i) {
+    (RADJ[e.a] = RADJ[e.a] || []).push(i);
+    (RADJ[e.b] = RADJ[e.b] || []).push(i);
+  });
+  function roadRoute(from, to) {
+    if (!RV[from]) from = 'gate';
+    if (!RV[to]) to = from;
+    var dist = {}, prev = {}, done = {};
+    Object.keys(RV).forEach(function (k) { dist[k] = 1e9; });
+    dist[from] = 0;
+    while (true) {
+      var u = null, best = 1e9;
+      for (var k in dist) if (!done[k] && dist[k] < best) { best = dist[k]; u = k; }
+      if (u === null || u === to) break;
+      done[u] = true;
+      (RADJ[u] || []).forEach(function (ei) {
+        var e = RE[ei], v = e.a === u ? e.b : e.a;
+        if (done[v]) return;
+        var nd = dist[u] + e.len;
+        if (nd < dist[v]) { dist[v] = nd; prev[v] = { u: u, e: ei }; }
+      });
+    }
+    if (!prev[to]) {
+      if (from === to) return { pts: [], roads: [], len: 0 };
+      return { pts: [[RV[from][0], RV[from][1]], [RV[to][0], RV[to][1]]], roads: [], len: Math.hypot(RV[to][0] - RV[from][0], RV[to][1] - RV[from][1]) };
+    }
+    var chain = [], cur = to;
+    while (cur !== from) { var pr = prev[cur]; chain.push({ e: pr.e, from: pr.u, to: cur }); cur = pr.u; }
+    chain.reverse();
+    var pts = [], roads = [], len = 0;
+    chain.forEach(function (c) {
+      var e = RE[c.e];
+      var ep = e.a === c.from ? e.pts : e.pts.slice().reverse();
+      for (var j = 0; j < ep.length; j++) {
+        if (pts.length && j === 0) continue;
+        pts.push({ x: ep[j][0], y: ep[j][1] });
+      }
+      if (roads[roads.length - 1] !== e.road) roads.push(e.road);
+      len += e.len;
+    });
+    return { pts: pts, roads: roads, len: len };
+  }
+  function loopRoute(from) {
+    var bestV = null, bl = -1;
+    (RADJ[from] || []).forEach(function (ei) {
+      var e = RE[ei], v = e.a === from ? e.b : e.a;
+      if (e.len > bl) { bl = e.len; bestV = v; }
+    });
+    if (!bestV) return { pts: [], roads: [], len: 0 };
+    var r1 = roadRoute(from, bestV), r2 = roadRoute(bestV, from);
+    var pts = r1.pts.concat(r2.pts.slice(1));
+    var len = 0;
+    for (var i = 1; i < pts.length; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    return { pts: pts, roads: r1.roads, len: len };
+  }
+
+  var MODES = [
+    { k: 'normal',  n: '常规移动 · 170 px/s',       s: '不爆发 · 被锁定 263.25 追近 93 px/s → 步内被追到 60px 内', r: '必抓', cls: 'catch' },
+    { k: 'spiral',  n: '螺旋冲刺 ×2.4 · 2.4 秒',   s: '408 px/s · 爆发内 +144.75 px/s × 2.4s = 拉开 +347px ＞ 180px', r: '可脱锁', cls: 'esc' },
+    { k: 'takeoff', n: '热气球飞行 ×1.35 · 3 秒',  s: '229.5 px/s · 反被追近 33.75 px/s × 3s = −101px', r: '必抓', cls: 'catch' },
+    { k: 'jet',     n: '喷气背包 ×1.55 · 4 秒',    s: '263.5 px/s · 与锁定 263.25 持平：+0.25 px/s × 4s = +1px', r: '必抓', cls: 'catch' },
+    { k: 'fly',     n: '高速乱飞 ×2.6 · 3 秒',     s: '442 px/s · 爆发内 +178.75 px/s × 3s = 拉开 +536px ＞ 180px', r: '可脱锁', cls: 'esc' }
+  ];
+  var BURST_NAME = { spiral: '螺旋冲刺 ×2.4 · 2.4 秒', takeoff: '热气球飞行 ×1.35 · 3 秒', jet: '喷气背包 ×1.55 · 4 秒', fly: '高速乱飞 ×2.6 · 3 秒' };
+
+  /* ================= 状态 ================= */
+  var S = {
+    step: 0, targetId: 'grocer', focus: 0,
+    aff: {}, trickCd: {}, record: {}, stagnate: {},
+    counts: { candy: 0, gift: 0, xmas: 0 }, giftsOnMap: 0, trees: 0,
+    flyUsed: 0, flyCd: 0, day: 0,
+    jail: 0, burstCd: 0, arrestCd: 0,
+    alarm: null, lastChase: null,
+    monster: { node: null, x: 450, y: 138, dir: 1 },
+    officer: { x: 824, y: 282 },
+    auto: false, seq: 0, logCount: 0
+  };
+  var autoTimer = null;
+
+  /* ================= 时间 ================= */
+  function hourOf(step) { return (9 + step) % 24; }
+  function dayOf(step) { return 1 + Math.floor((9 + step) / 24); }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function hhmm(step) { return two(hourOf(step)) + ':00'; }
+  function fullTime(step) { return 'D' + dayOf(step) + ' ' + hhmm(step); }
+  function tierOf(a) {
+    if (a >= 80) return { n: '亲近', c: '#7C5CFF', k: 'close' };
+    if (a >= 60) return { n: '友好', c: '#2E9BEF', k: 'friendly' };
+    if (a >= 41) return { n: '中立', c: '#D9A400', k: 'neutral' };
+    if (a >= 21) return { n: '冷淡 · 投诉', c: '#FF8A3D', k: 'cold' };
+    return { n: '敌视 · 报警', c: '#E5484D', k: 'hostile' };
+  }
+
+  var layer = $('#layer');
+
+  /* ================= 手绘特效层（环境氛围 + 动作演出，全部 SVG 矢量绘制） ================= */
+  var FXX = (function () {
+    var NS = 'http://www.w3.org/2000/svg';
+    var fr = (function () { var a = 20261225; return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; })();
+    var amb = document.getElementById('ambSvg');
+    var vfx = document.getElementById('vfxSvg');
+    var live = [], timers = [];
+    var lastWalkFx = 0, lastResFx = {};
+    var retG = null, jailG = null;
+
+    function later(fn, ms) { var id = setTimeout(fn, ms); timers.push(id); return id; }
+    function addFx(inner, ttl, cls) {
+      var g = document.createElementNS(NS, 'g');
+      if (cls) g.setAttribute('class', cls);
+      g.innerHTML = inner;
+      vfx.appendChild(g);
+      live.push(g);
+      if (ttl) later(function () {
+        if (g.parentNode) g.parentNode.removeChild(g);
+        var ix = live.indexOf(g); if (ix >= 0) live.splice(ix, 1);
+      }, ttl);
+      return g;
+    }
+    function starD(n, ro, ri) {
+      var p = [];
+      for (var i = 0; i < n * 2; i++) {
+        var r = i % 2 ? ri : ro, a = -Math.PI / 2 + i * Math.PI / n;
+        p.push((Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1));
+      }
+      return 'M' + p.join('L') + 'Z';
+    }
+    function heartD(s) {
+      return 'M0 ' + (4.6 * s).toFixed(1) + 'C' + (-7 * s).toFixed(1) + ' ' + (-1.4 * s).toFixed(1) + ' ' + (-5.4 * s).toFixed(1) + ' ' + (-8 * s).toFixed(1) + ' 0 ' + (-4.2 * s).toFixed(1) +
+        'C' + (5.4 * s).toFixed(1) + ' ' + (-8 * s).toFixed(1) + ' ' + (7 * s).toFixed(1) + ' ' + (-1.4 * s).toFixed(1) + ' 0 ' + (4.6 * s).toFixed(1) + 'Z';
+    }
+
+    /* ---------- 常驻环境氛围 ---------- */
+    function buildAmbient() {
+      if (!amb) return;
+      var s = '';
+      s += '<defs>' +
+        '<radialGradient id="fxGlowSoft"><stop offset="0" stop-color="#FFF3A8" stop-opacity=".95"/><stop offset="1" stop-color="#FFF3A8" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="fxCloud"><stop offset="0" stop-color="#2C5A3C" stop-opacity=".17"/><stop offset=".68" stop-color="#2C5A3C" stop-opacity=".08"/><stop offset="1" stop-color="#2C5A3C" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="fxSun"><stop offset="0" stop-color="#FFF6C2" stop-opacity=".36"/><stop offset="1" stop-color="#FFF6C2" stop-opacity="0"/></radialGradient>' +
+        '<radialGradient id="fxLamp"><stop offset="0" stop-color="#FFE27A" stop-opacity=".62"/><stop offset="1" stop-color="#FFE27A" stop-opacity="0"/></radialGradient>' +
+        '</defs>';
+      // 暖阳光晕（右上角）
+      s += '<ellipse cx="770" cy="10" rx="430" ry="250" fill="url(#fxSun)"/>';
+      // 云影 4 片缓慢掠过
+      var clouds = [[120, 170, 1.0], [430, 330, 1.2], [700, 120, .9], [860, 440, 1.08]];
+      clouds.forEach(function (c, i) {
+        s += '<g class="cloudshadow" style="animation-duration:' + (74 + i * 17) + 's;animation-delay:-' + (10 + i * 21) + 's">' +
+          '<ellipse cx="' + c[0] + '" cy="' + c[1] + '" rx="' + (132 * c[2]).toFixed(0) + '" ry="' + (58 * c[2]).toFixed(0) + '" fill="url(#fxCloud)"/>' +
+          '<ellipse cx="' + (c[0] + 62) + '" cy="' + (c[1] + 14) + '" rx="' + (92 * c[2]).toFixed(0) + '" ry="' + (44 * c[2]).toFixed(0) + '" fill="url(#fxCloud)"/>' +
+          '</g>';
+      });
+      // 河面波光（横向流动的白色波纹）
+      for (var i = 0; i < 15; i++) {
+        var rx = 30 + fr() * 900, ry = 252 + fr() * 58;
+        s += '<g transform="translate(' + rx.toFixed(1) + ' ' + ry.toFixed(1) + ')"><path class="rwave" d="M0 0q6 -3 12 0t12 0" style="animation-delay:-' + (fr() * 6).toFixed(2) + 's;animation-duration:' + (4.6 + fr() * 3.4).toFixed(2) + 's"/></g>';
+      }
+      // 水面闪光
+      for (var j = 0; j < 12; j++) {
+        var sx = 40 + fr() * 880, sy = 254 + fr() * 52;
+        s += '<g transform="translate(' + sx.toFixed(1) + ' ' + sy.toFixed(1) + ')"><path class="wspark sc" d="M0 -5L1.6 -1.6L5 0L1.6 1.6L0 5L-1.6 1.6L-5 0L-1.6 -1.6Z" style="animation-delay:-' + (fr() * 4).toFixed(2) + 's;animation-duration:' + (2.6 + fr() * 2.2).toFixed(2) + 's"/></g>';
+      }
+      // 池塘涟漪（池塘中心 208,362）
+      [0, 1.7, 3.4].forEach(function (d) {
+        s += '<ellipse class="ripple" cx="208" cy="362" rx="52" ry="23" style="animation-delay:' + d + 's"/>';
+      });
+      // 三处屋顶小烟囱 + 炊烟（游客中心 / 酒馆舞台 / 杂货铺）
+      var chim = [[320, 452, -18, -44], [566, 454, 16, -46], [700, 450, -16, -44]];
+      chim.forEach(function (c, ci) {
+        var cx = c[0], cy = c[1];
+        s += '<g transform="translate(' + cx + ' ' + cy + ')"><rect x="-5" y="-14" width="10" height="16" rx="2" fill="#E8CDB0" stroke="#1D2A4A" stroke-width="2"/><rect x="-7" y="-17" width="14" height="4.6" rx="2" fill="#C9A98A" stroke="#1D2A4A" stroke-width="1.8"/></g>';
+        for (var k = 0; k < 4; k++) {
+          s += '<circle class="smk sc" cx="' + (cx + 2) + '" cy="' + (cy - 18) + '" r="' + (3.4 + k * 0.5).toFixed(1) + '" style="--sx:' + c[2] + 'px;--sy:' + c[3] + 'px;animation-delay:' + (ci * 0.5 + k * 1.35).toFixed(2) + 's"/>';
+        }
+      });
+      // 路灯呼吸光晕
+      var lamps = [[330, 186], [630, 186], [282, 118], [630, 118], [256, 448], [408, 448], [654, 448], [75, 196], [75, 344], [812, 198]];
+      lamps.forEach(function (l, li) {
+        s += '<circle class="lampglow sc" cx="' + l[0] + '" cy="' + (l[1] - 22) + '" r="15" fill="url(#fxLamp)" style="animation-delay:-' + (li * 0.7).toFixed(1) + 's;animation-duration:' + (3.0 + (li % 4) * 0.4).toFixed(1) + 's"/>';
+      });
+      // 落叶 12 片
+      var leafCols = ['#F6A94A', '#FF9B7A', '#E8C15A', '#A9D47F', '#F2B25C', '#FFB3C7'];
+      for (var li = 0; li < 12; li++) {
+        var lx = 40 + fr() * 900, ly = fr() * 500;
+        s += '<g transform="translate(' + lx.toFixed(1) + ' ' + ly.toFixed(1) + ')"><g class="leafin" style="animation-duration:' + (11 + fr() * 9).toFixed(1) + 's;animation-delay:-' + (fr() * 16).toFixed(1) + 's"><path d="M0 0q4.5 -6.5 11 -4q-1.5 7.5 -8 8q-3 .3 -3 -4Z" fill="' + leafCols[li % leafCols.length] + '" stroke="#1D2A4A" stroke-width="1.1"/></g></g>';
+      }
+      // 蝴蝶 4 只（菜园 / 广场花坛 / 集市 / 广场东）
+      var bf = [[300, 178, '#FFD23F'], [356, 206, '#FF8AC4'], [696, 392, '#FFF6E4'], [512, 200, '#8FD3FF']];
+      bf.forEach(function (b, bi) {
+        s += '<g transform="translate(' + b[0] + ' ' + b[1] + ')"><g class="bfly" style="animation-delay:-' + (bi * 1.7).toFixed(1) + 's;animation-duration:' + (6.4 + bi * 1.3).toFixed(1) + 's">' +
+          '<ellipse class="wl" cx="-4.2" cy="-1" rx="4.2" ry="5.6" fill="' + b[2] + '" stroke="#1D2A4A" stroke-width="1.4"/>' +
+          '<ellipse class="wr" cx="4.2" cy="-1" rx="4.2" ry="5.6" fill="' + b[2] + '" stroke="#1D2A4A" stroke-width="1.4"/>' +
+          '<ellipse cx="0" cy="0" rx="1.4" ry="4.4" fill="#1D2A4A"/>' +
+          '<path d="M-0.8 -4Q-2 -8 -4.4 -8.6M0.8 -4Q2 -8 4.4 -8.6" fill="none" stroke="#1D2A4A" stroke-width="1.1" stroke-linecap="round"/>' +
+          '</g></g>';
+      });
+      // 小鸟 3 只
+      [[34, 0, 118], [30, -11, 86], [38, -21, 150]].forEach(function (b, bi) {
+        s += '<g class="birdfly" style="animation-duration:' + b[0] + 's;animation-delay:' + b[1] + 's;--by:' + b[2] + 'px">' +
+          '<path class="birdin" d="M0 0q6 -5 12 0q6 -5 12 0" style="animation-delay:-' + (bi * 0.2) + 's"/></g>';
+      });
+      // 萤火虫 14 只（池塘 / 菜园 / 树林边 / 集市）
+      var zones = [[208, 360, 70, 34], [262, 190, 70, 40], [120, 470, 70, 30], [850, 300, 70, 40], [520, 380, 60, 30]];
+      for (var fi = 0; fi < 14; fi++) {
+        var z = zones[fi % zones.length];
+        var fx0 = z[0] + (fr() * 2 - 1) * z[2], fy0 = z[1] + (fr() * 2 - 1) * z[3];
+        s += '<g transform="translate(' + fx0.toFixed(1) + ' ' + fy0.toFixed(1) + ')">' +
+          '<circle class="ffly-glow sc" cx="0" cy="0" r="6.5" fill="url(#fxGlowSoft)" style="animation-delay:-' + (fr() * 3).toFixed(2) + 's"/>' +
+          '<circle class="ffly sc" cx="0" cy="0" r="2" style="--fd:' + (5 + fr() * 5).toFixed(1) + 's;--fx:' + ((fr() * 2 - 1) * 14).toFixed(0) + 'px;--fy:' + ((fr() * 2 - 1) * 10).toFixed(0) + 'px;--fx1:' + ((fr() * 2 - 1) * 20).toFixed(0) + 'px;--fy1:' + ((fr() * 2 - 1) * 16).toFixed(0) + 'px;--fx2:' + ((fr() * 2 - 1) * 14).toFixed(0) + 'px;--fy2:' + ((fr() * 2 - 1) * 12).toFixed(0) + 'px;animation-delay:-' + (fr() * 7).toFixed(2) + 's,-' + (fr() * 2).toFixed(2) + 's"/>' +
+          '</g>';
+      }
+      amb.innerHTML = s;
+    }
+
+    /* ---------- 动作：尘土 / 速度线 / 起飞气浪 / 飞行尾迹 ---------- */
+    function dust(x, y, big) {
+      var s = big ? 1.45 : 0.9, inner = '';
+      for (var i = 0; i < 3; i++) {
+        var dx = (i === 0 ? -1 : 1) * (5 + fr() * 7) * s * (i === 2 ? 0.2 : 1);
+        inner += '<circle cx="' + (x + (i - 1) * 4 * s).toFixed(1) + '" cy="' + (y + (i % 2) * 2).toFixed(1) + '" r="' + ((2.4 + fr() * 1.4) * s).toFixed(1) + '" style="--dx:' + dx.toFixed(1) + 'px;--dy:' + (-(6 + fr() * 5) * s).toFixed(1) + 'px;animation-delay:' + (i * 40) + 'ms"/>';
+      }
+      addFx(inner, 720, 'fxdust');
+    }
+    function skid(x, y, dir) {
+      var lx = -18 * dir;
+      addFx('<path d="M' + x.toFixed(1) + ' ' + (y - 2).toFixed(1) + 'h-12" style="--lx:' + lx.toFixed(0) + 'px"/>' +
+        '<path d="M' + (x + 2).toFixed(1) + ' ' + (y + 5).toFixed(1) + 'h-9" style="--lx:' + (lx * 0.8).toFixed(0) + 'px"/>' +
+        '<path d="M' + (x + 4).toFixed(1) + ' ' + (y - 8).toFixed(1) + 'h-7" style="--lx:' + (lx * 0.6).toFixed(0) + 'px"/>', 430, 'fxline');
+    }
+    function jetBurst(x, y) {
+      var ring = '<ellipse class="ring sc" cx="' + x.toFixed(1) + '" cy="' + (y + 10).toFixed(1) + '" rx="30" ry="12"/>';
+      var puffs = '';
+      for (var i = 0; i < 7; i++) {
+        var dx = (i - 3) * 9 + (fr() - 0.5) * 6;
+        var r = 4 + fr() * 3;
+        puffs += '<circle class="jp sc" cx="' + (x + dx * 0.3).toFixed(1) + '" cy="' + (y + 8 + fr() * 3).toFixed(1) + '" r="' + r.toFixed(1) + '" style="--dx:' + (dx * 2.1).toFixed(1) + 'px;--dy:' + (5 + fr() * 12).toFixed(1) + 'px;animation-delay:' + (i * 20) + 'ms"/>';
+      }
+      var arcs = '';
+      for (var k = 0; k < 3; k++) {
+        arcs += '<path class="jw" d="M' + (x - 18 + k * 14).toFixed(1) + ' ' + (y + 2).toFixed(1) + 'q' + (k % 2 ? 10 : -10) + ' -12 ' + (k % 2 ? -7 : 7) + ' -24" style="animation-delay:' + (k * 40) + 'ms"/>';
+      }
+      addFx(ring + puffs + arcs, 820, 'jetburst');
+    }
+    function jetTrail(x, y, dir) {
+      var bx = x + (fr() * 2 - 1) * 4;
+      addFx('<circle class="tp sc" cx="' + bx.toFixed(1) + '" cy="' + (y + 8 + fr() * 4).toFixed(1) + '" r="' + (5 + fr() * 2.5).toFixed(1) + '" style="--tx:' + (-dir * 16 + (fr() * 2 - 1) * 6).toFixed(1) + 'px;--ty:' + (8 + fr() * 5).toFixed(1) + 'px"/>' +
+        '<circle class="tp sc" cx="' + (x + (fr() * 2 - 1) * 6).toFixed(1) + '" cy="' + (y + 10).toFixed(1) + '" r="' + (3.4 + fr() * 2).toFixed(1) + '" style="--tx:' + (-dir * 23).toFixed(1) + 'px;--ty:' + (12 + fr() * 4).toFixed(1) + 'px;animation-delay:40ms"/>', 700, 'jettrail');
+    }
+
+    /* ---------- 动作：恶作剧命中（漫画爆星 + 飞散星 + 头顶眩晕） ---------- */
+    function comicHit(x, y) {
+      var s = '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"><path class="burst" d="' + starD(12, 36, 20) + '" fill="#FFE066" stroke="#1D2A4A" stroke-width="3.6" stroke-linejoin="round"/></g>';
+      for (var i = 0; i < 6; i++) {
+        var a = -Math.PI * 0.92 + i * Math.PI * 0.37;
+        var dx = Math.cos(a) * (30 + fr() * 14), dy = Math.sin(a) * (26 + fr() * 12);
+        s += '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')"><path class="hstar" d="' + starD(4, 8.5, 3) + '" style="--dx:' + dx.toFixed(1) + 'px;--dy:' + dy.toFixed(1) + 'px;--r:' + (180 + fr() * 180).toFixed(0) + 'deg;animation-delay:' + (i * 35) + 'ms"/></g>';
+      }
+      var dy2 = y - 26;
+      s += '<g class="dizzy" style="--ox:' + x.toFixed(1) + 'px;--oy:' + dy2.toFixed(1) + 'px">' +
+        '<ellipse cx="' + x.toFixed(1) + '" cy="' + (dy2 + 2).toFixed(1) + '" rx="23" ry="8" fill="none" stroke="#FFD23F" stroke-width="2.2" stroke-dasharray="5 6" opacity=".85"/>' +
+        [-20, 20, 0].map(function (dx, k) {
+          return '<path d="' + starD(4, 7, 2.6) + '" transform="translate(' + (x + dx).toFixed(1) + ' ' + (dy2 + (k === 2 ? -13 : 5)).toFixed(1) + ')" fill="#FFD23F" stroke="#1D2A4A" stroke-width="1.6" stroke-linejoin="round"/>';
+        }).join('') +
+        '</g>';
+      addFx(s, 1180, 'fxhit');
+    }
+
+    /* ---------- 动作：派对（放射光 + 气球 + 音符 + 彩纸） ---------- */
+    function party(x, y) {
+      var C = ['#ff5a5f', '#ffd23f', '#38bdf8', '#a855f7', '#2ecc71', '#ff8ac4'];
+      var s = '';
+      for (var r = 0; r < 8; r++) {
+        var a0 = r * Math.PI / 4 - Math.PI / 8, a1 = a0 + Math.PI / 8, rad = 102;
+        s += '<path class="ray" d="M' + x.toFixed(1) + ' ' + y.toFixed(1) + 'L' + (x + Math.cos(a0) * 22).toFixed(1) + ' ' + (y + Math.sin(a0) * 22).toFixed(1) + 'L' + (x + Math.cos(a0) * rad).toFixed(1) + ' ' + (y + Math.sin(a0) * rad).toFixed(1) + 'L' + (x + Math.cos(a1) * rad).toFixed(1) + ' ' + (y + Math.sin(a1) * rad).toFixed(1) + 'L' + (x + Math.cos(a1) * 22).toFixed(1) + ' ' + (y + Math.sin(a1) * 22).toFixed(1) + 'Z" style="--px:' + x.toFixed(1) + 'px;--py:' + y.toFixed(1) + 'px"/>';
+      }
+      ['#FF8AC4', '#8FD3FF', '#FFD23F'].forEach(function (c, i) {
+        var bx = x + (i - 1) * 22;
+        s += '<g transform="translate(' + bx.toFixed(1) + ' ' + (y - 8).toFixed(1) + ')"><g class="balloon" style="--bx:' + ((i - 1) * 14 + (fr() * 8 - 4)).toFixed(0) + 'px;animation-delay:' + (i * 90) + 'ms">' +
+          '<path d="M0 11q2 10 -2 21" fill="none" stroke="#1D2A4A" stroke-width="1.3" stroke-linecap="round"/>' +
+          '<ellipse cx="0" cy="0" rx="10" ry="12.5" fill="' + c + '" stroke="#1D2A4A" stroke-width="2"/>' +
+          '<ellipse cx="-3" cy="-4" rx="2.6" ry="3.8" fill="#FFFFFF" opacity=".55"/>' +
+          '<path d="M-3.4 12.4L0 16L3.4 12.4Z" fill="' + c + '" stroke="#1D2A4A" stroke-width="1.4"/>' +
+          '</g></g>';
+      });
+      var NCOL = ['#FF5A8A', '#7C5CFF', '#2E9BEF', '#F08A24', '#2FA45E'];
+      for (var i = 0; i < 7; i++) {
+        var nx = x + (fr() * 2 - 1) * 36, ny = y - 6 - fr() * 16, col = NCOL[i % 5];
+        s += '<g transform="translate(' + nx.toFixed(1) + ' ' + ny.toFixed(1) + ')"><g class="note" style="--bx:' + ((fr() * 2 - 1) * 18).toFixed(0) + 'px;--nr:' + ((fr() * 2 - 1) * 22).toFixed(0) + 'deg;animation-delay:' + (i * 90) + 'ms">' +
+          '<ellipse cx="0" cy="0" rx="5" ry="3.8" fill="' + col + '" stroke="#1D2A4A" stroke-width="1.5" transform="rotate(-20)"/>' +
+          '<path d="M4 -1V-15" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<path d="M4 -15q6 1.5 6 6" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round"/>' +
+          '</g></g>';
+      }
+      for (var k = 0; k < 14; k++) {
+        var a = fr() * Math.PI * 2, d = 34 + fr() * 52;
+        var dx = Math.cos(a) * d, dy = Math.sin(a) * d * 0.75 + 22;
+        s += '<rect class="conf" x="' + (x - 3.5).toFixed(1) + '" y="' + (y - 2).toFixed(1) + '" width="7" height="4" rx="1.4" fill="' + C[k % 6] + '" stroke="#1D2A4A" stroke-width="1.1" style="--dx:' + dx.toFixed(1) + 'px;--dy:' + dy.toFixed(1) + 'px;--r:' + (fr() * 540 - 270).toFixed(0) + 'deg;animation-delay:' + (k * 18) + 'ms"/>';
+      }
+      addFx(s, 2150, 'fxparty');
+    }
+
+    /* ---------- 动作：安抚 / 劝和 ---------- */
+    function hearts(x, y) {
+      var s = '';
+      for (var i = 0; i < 5; i++) {
+        var dx = (fr() * 2 - 1) * 22;
+        s += '<g transform="translate(' + (x + (fr() * 2 - 1) * 18).toFixed(1) + ' ' + (y - fr() * 8).toFixed(1) + ')"><path class="hrt" d="' + heartD(1.15 + fr() * 0.4) + '" fill="' + (i % 2 ? '#FF8AC4' : '#FF5A8A') + '" stroke="#1D2A4A" stroke-width="1.6" stroke-linejoin="round" style="--dx:' + dx.toFixed(0) + 'px;animation-delay:' + (i * 110) + 'ms"/></g>';
+      }
+      for (var j = 0; j < 6; j++) {
+        s += '<g transform="translate(' + (x + (fr() * 2 - 1) * 30).toFixed(1) + ' ' + (y + 6 - fr() * 12).toFixed(1) + ')"><path class="riseleaf" d="M0 0q5 -5 9 -1q-3 6 -7 4q-2 -1 -2 -3Z" fill="#9CD98B" stroke="#1D2A4A" stroke-width="1.1" style="--bx:' + ((fr() * 2 - 1) * 12).toFixed(0) + 'px;animation-delay:' + (j * 90) + 'ms"/></g>';
+      }
+      addFx(s, 1900, 'fxheart');
+    }
+    function calm(x, y) {
+      var s = '';
+      for (var i = 0; i < 6; i++) {
+        s += '<g transform="translate(' + (x + (fr() * 2 - 1) * 26).toFixed(1) + ' ' + (y - 4 - fr() * 10).toFixed(1) + ')"><circle class="riseleaf" cx="0" cy="0" r="' + (2 + fr() * 1.6).toFixed(1) + '" fill="' + (i % 2 ? '#BFE7C1' : '#FFF3B0') + '" stroke="#1D2A4A" stroke-width="1.1" style="--bx:' + ((fr() * 2 - 1) * 14).toFixed(0) + 'px;animation-delay:' + (i * 90) + 'ms"/></g>';
+      }
+      s += '<g transform="translate(' + (x + 16).toFixed(1) + ' ' + (y - 18).toFixed(1) + ')"><path class="riseleaf" d="M0 0q6 -6 12 -1q-4 7 -9 5q-2.5 -1.5 -3 -4Z" fill="#9CD98B" stroke="#1D2A4A" stroke-width="1.2" style="--bx:10px;animation-delay:120ms"/></g>';
+      addFx(s, 1600, 'fxheart');
+    }
+
+    /* ---------- 动作：报警 / 追捕连线 / 礼包空投 / 圣诞树 ---------- */
+    function alarm(x, y) {
+      var s = '';
+      [0, 0.16, 0.32].forEach(function (d) {
+        s += '<circle class="ar sc" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="30" style="animation-delay:' + d + 's"/>';
+      });
+      s += '<g transform="translate(' + x.toFixed(1) + ' ' + (y - 40).toFixed(1) + ') rotate(-8)"><g class="exc sc">' +
+        '<rect x="-10" y="-14" width="20" height="24" rx="7" fill="#FFE066" stroke="#1D2A4A" stroke-width="2.4"/>' +
+        '<path d="M0 -8V0" fill="none" stroke="#E5484D" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<circle cx="0" cy="5.2" r="2.1" fill="#E5484D"/>' +
+        '</g></g>';
+      addFx(s, 2300, 'fxalarm');
+    }
+    function chaseLine(x1, y1, x2, y2) {
+      addFx('<path class="cl" d="M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'L' + x2.toFixed(1) + ' ' + y2.toFixed(1) + '"/>', 1500, 'fxchase');
+    }
+    function gift(x, y) {
+      var s = '<g class="drop">' +
+        '<path d="M' + (x - 26).toFixed(1) + ' ' + (y - 70).toFixed(1) + 'Q' + x.toFixed(1) + ' ' + (y - 104).toFixed(1) + ' ' + (x + 26).toFixed(1) + ' ' + (y - 70).toFixed(1) + 'Q' + (x + 12).toFixed(1) + ' ' + (y - 62).toFixed(1) + ' ' + x.toFixed(1) + ' ' + (y - 70).toFixed(1) + 'Q' + (x - 12).toFixed(1) + ' ' + (y - 62).toFixed(1) + ' ' + (x - 26).toFixed(1) + ' ' + (y - 70).toFixed(1) + 'Z" fill="#FFE9A8" stroke="#1D2A4A" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M' + (x - 12).toFixed(1) + ' ' + (y - 87).toFixed(1) + 'Q' + (x - 8).toFixed(1) + ' ' + (y - 74).toFixed(1) + ' ' + (x - 13).toFixed(1) + ' ' + (y - 66).toFixed(1) + 'M' + (x + 12).toFixed(1) + ' ' + (y - 87).toFixed(1) + 'Q' + (x + 8).toFixed(1) + ' ' + (y - 74).toFixed(1) + ' ' + (x + 13).toFixed(1) + ' ' + (y - 66).toFixed(1) + '" fill="none" stroke="#F0508C" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M' + (x - 14).toFixed(1) + ' ' + (y - 67).toFixed(1) + 'L' + (x - 8).toFixed(1) + ' ' + (y - 24).toFixed(1) + 'M' + (x + 14).toFixed(1) + ' ' + (y - 67).toFixed(1) + 'L' + (x + 8).toFixed(1) + ' ' + (y - 24).toFixed(1) + '" fill="none" stroke="#1D2A4A" stroke-width="1.5"/>' +
+        '<rect x="' + (x - 15).toFixed(1) + '" y="' + (y - 24).toFixed(1) + '" width="30" height="26" rx="4" fill="#FF6B6B" stroke="#1D2A4A" stroke-width="2.6"/>' +
+        '<rect x="' + (x - 15).toFixed(1) + '" y="' + (y - 14).toFixed(1) + '" width="30" height="6" fill="#FFD23F" stroke="#1D2A4A" stroke-width="1.8"/>' +
+        '<rect x="' + (x - 3.5).toFixed(1) + '" y="' + (y - 24).toFixed(1) + '" width="7" height="26" fill="#FFD23F" stroke="#1D2A4A" stroke-width="1.8"/>' +
+        '<path d="M' + x.toFixed(1) + ' ' + (y - 24).toFixed(1) + 'q-9 -12 -13 -3q-2 6 13 3zM' + x.toFixed(1) + ' ' + (y - 24).toFixed(1) + 'q9 -12 13 -3q2 6 -13 3z" fill="#FF8AC4" stroke="#1D2A4A" stroke-width="2"/>' +
+        '</g>';
+      addFx(s, 2900, 'fxgift');
+      later(function () { dust(x, y + 4, true); }, 1000);
+      later(function () {
+        for (var i = 0; i < 4; i++) {
+          addFx('<g transform="translate(' + x.toFixed(1) + ' ' + (y - 12).toFixed(1) + ')"><path class="hstar" d="' + starD(4, 8, 2.8) + '" style="--dx:' + ((fr() * 2 - 1) * 26).toFixed(0) + 'px;--dy:' + (-16 - fr() * 16).toFixed(0) + 'px;animation-delay:' + (i * 40) + 'ms"/></g>', 900, 'fxhit');
+        }
+      }, 1050);
+    }
+    function xmas(x, y) {
+      var s = '<circle class="xglow sc" cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="42" fill="url(#fxGlowSoft)"/>';
+      for (var i = 0; i < 7; i++) {
+        var a = i * Math.PI * 2 / 7 - Math.PI / 2, r = 26 + fr() * 16;
+        var px = x + Math.cos(a) * r, py = y - 6 + Math.sin(a) * r * 0.82;
+        s += '<g transform="translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ')"><path class="xstar sc" d="' + starD(4, 7.5 + fr() * 3, 2.6) + '" style="animation-delay:-' + (fr() * 1.4).toFixed(2) + 's"/></g>';
+      }
+      addFx(s, 4700, 'fxxmas');
+    }
+
+    /* ---------- 常驻状态：S5 锁定准星 / 关押铁栏 ---------- */
+    function buildPersist() {
+      if (!vfx) return;
+      retG = document.createElementNS(NS, 'g');
+      retG.setAttribute('id', 'fxReticle');
+      retG.setAttribute('transform', 'translate(450 138)');
+      retG.innerHTML =
+        '<circle r="40" fill="none" stroke="#FF5A5F" stroke-width="2.4" stroke-dasharray="9 7" opacity=".92"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="5s" repeatCount="indefinite"/></circle>' +
+        '<circle r="31" fill="none" stroke="#FFE066" stroke-width="1.8" stroke-dasharray="4 9" opacity=".85"><animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="3.4s" repeatCount="indefinite"/></circle>' +
+        '<path d="M-40 -24v-12h12M40 -24v-12h-12M-40 24v12h12M40 24v12h-12" fill="none" stroke="#E5484D" stroke-width="3.2" stroke-linecap="round"/>' +
+        '<rect x="-19" y="-55" width="38" height="15" rx="7" fill="#FF5A5F" stroke="#1D2A4A" stroke-width="2"/>' +
+        '<text x="0" y="-44" text-anchor="middle" font-size="9" font-weight="900" fill="#FFFDF7" font-family="Microsoft YaHei,sans-serif">LOCK</text>';
+      vfx.appendChild(retG);
+      jailG = document.createElementNS(NS, 'g');
+      jailG.setAttribute('id', 'fxJail');
+      jailG.setAttribute('transform', 'translate(' + JAIL.x + ' ' + JAIL.y + ')');
+      var bars = '';
+      [-23, -11.5, 0, 11.5, 23].forEach(function (bx) {
+        bars += '<path d="M' + bx + ' -33V31" fill="none" stroke="#1D2A4A" stroke-width="3" stroke-linecap="round"/>' +
+          '<path d="M' + (bx - 0.7) + ' -32V30" fill="none" stroke="#DCE7F7" stroke-width="1.1" stroke-linecap="round"/>';
+      });
+      jailG.innerHTML = '<g class="jbar">' +
+        '<ellipse cx="0" cy="33" rx="32" ry="7" fill="rgba(29,42,74,.18)"/>' +
+        '<path d="M-32 -34H32V31H-32Z" fill="none" stroke="#1D2A4A" stroke-width="3.8" stroke-linejoin="round"/>' +
+        '<path d="M-30 -33H30V30H-30Z" fill="none" stroke="#DCE7F7" stroke-width="1.2" stroke-linejoin="round"/>' +
+        bars +
+        '<path d="M-32 -10H32M-32 17H32" fill="none" stroke="#1D2A4A" stroke-width="2.2" opacity=".85"/>' +
+        '<rect x="8" y="17" width="18" height="15" rx="4" fill="#FFD23F" stroke="#1D2A4A" stroke-width="2.4"/>' +
+        '<path d="M12 17v-5a5 5 0 0 1 10 0v5" fill="none" stroke="#1D2A4A" stroke-width="2.6"/>' +
+        '<circle cx="17" cy="24" r="2.2" fill="#1D2A4A"/><path d="M17 24v4" stroke="#1D2A4A" stroke-width="2" stroke-linecap="round"/>' +
+        '</g>';
+      vfx.appendChild(jailG);
+    }
+    function persist() {
+      if (!retG && vfx) buildPersist();
+      var showRet = !!(S.alarm && S.alarm.phase === 'S5');
+      if (retG) {
+        retG.classList.toggle('on', showRet);
+        if (showRet) retG.setAttribute('transform', 'translate(' + S.monster.x.toFixed(1) + ' ' + S.monster.y.toFixed(1) + ')');
+      }
+      if (jailG) jailG.classList.toggle('on', S.jail > 0);
+    }
+
+    /* ---------- 角色情绪手绘标记（生气 / 冒汗 / 亲近） ---------- */
+    function emote(el, r) {
+      if (!el || r.officer) return;
+      var em = el.querySelector('.emote');
+      if (!em) return;
+      var kind = r.aff <= 20 ? 'angry' : (r.aff <= 40 ? 'annoyed' : (r.aff >= 80 ? 'heart' : ''));
+      if (!kind) { em.classList.remove('on'); em.dataset.k = ''; return; }
+      if (em.dataset.k !== kind) {
+        em.dataset.k = kind;
+        if (kind === 'angry') em.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 5q5 3 4 8M19 5q-5 3-4 8M5 19q5-3 4-8M19 19q-5-3-4-8" fill="none" stroke="#E5484D" stroke-width="3.2" stroke-linecap="round"/></svg>';
+        else if (kind === 'annoyed') em.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 3q5 7 5 11a5 5 0 0 1-10 0q0-4 5-11z" fill="#9AD7FF" stroke="#1D2A4A" stroke-width="2" stroke-linejoin="round"/><path d="M10 14q1 2 3 1" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>';
+        else em.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 20C4 14 2 9 6 6.4 9 4.5 11 7 12 8.4 13 7 15 4.5 18 6.4 22 9 20 14 12 20Z" fill="#FF8AC4" stroke="#1D2A4A" stroke-width="2" stroke-linejoin="round"/></svg>';
+      }
+      em.classList.add('on');
+    }
+
+    /* ---------- 动画循环：行走尘土 / 滑板速度线 / 飞行尾迹 ---------- */
+    function loop(ts) {
+      if (!S) return;
+      if (WALK.on) {
+        if (WALK.mode === 'fly') {
+          if (ts - lastWalkFx > 72) {
+            lastWalkFx = ts;
+            var dir = (WALK.tx >= WALK.pts[0].x) ? 1 : -1;
+            jetTrail(WALK.x, WALK.y - 4, dir);
+          }
+        } else if (ts - lastWalkFx > 135) {
+          lastWalkFx = ts;
+          skid(WALK.x, WALK.y + 16, WALK.face);
+          if (fr() < 0.62) dust(WALK.x - 10 * WALK.face, WALK.y + 20, false);
+        }
+      }
+      RESIDENTS.forEach(function (r) {
+        if (!r.walk) return;
+        var lx = lastResFx[r.id] || 0;
+        if (ts - lx > 220) {
+          lastResFx[r.id] = ts;
+          var wd = (r.walk.pts[1] && r.walk.pts[1].x < r.walk.pts[0].x) ? -1 : 1;
+          dust(r.visX - 5 * wd, r.visY + 20, false);
+        }
+      });
+    }
+    function resetFx() {
+      timers.forEach(function (t) { clearTimeout(t); });
+      timers = [];
+      live.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+      live = [];
+      lastWalkFx = 0; lastResFx = {};
+      persist();
+    }
+
+    buildAmbient();
+
+    return {
+      dust: dust, skid: skid, jetBurst: jetBurst, jetTrail: jetTrail, comicHit: comicHit,
+      party: party, hearts: hearts, calm: calm, alarm: alarm, chaseLine: chaseLine,
+      gift: gift, xmas: xmas, loop: loop, resetFx: resetFx, persist: persist, emote: emote,
+      count: function () { return vfx ? vfx.querySelectorAll('g').length : 0; }
+    };
+  })();
+
+  /* ================= 小镇地图（枫糖镇 · 9 个标准地块） ================= */
+  var TOWN = {
+    name: '枫糖镇', w: 960, h: 540,
+    // 9 个标准地块与槽位 S3-01–S3-09 一一绑定：其他角色包进场时按槽位替换居民、沿用同一张镇图即可测试
+    lots: ['police', 'grocer', 'repair', 'shepherd', 'library', 'planning', 'logistics', 'stage', 'visitor']
+  };
+  var JAIL = { x: 904, y: 360 };
+
+  (function buildTown() {
+    var I = '#1D2A4A';
+    var o = [];
+    function add(s) { o.push(s); }
+
+    function R(x, y, w, h, fill, rx, sw, more) {
+      return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (rx || 0) + '" fill="' + fill + '" stroke="' + I + '" stroke-width="' + (sw == null ? 2.4 : sw) + '"' + (more ? ' ' + more : '') + '/>';
+    }
+    function C(cx, cy, r, fill, sw, more) {
+      return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="' + I + '" stroke-width="' + (sw == null ? 2.2 : sw) + '"' + (more ? ' ' + more : '') + '/>';
+    }
+    function E(cx, cy, rx, ry, fill, sw, more) {
+      return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '" stroke="' + I + '" stroke-width="' + (sw == null ? 2.2 : sw) + '"' + (more ? ' ' + more : '') + '/>';
+    }
+    function P(d, fill, sw, more) {
+      return '<path d="' + d + '" fill="' + (fill || 'none') + '" stroke="' + I + '" stroke-width="' + (sw == null ? 2.4 : sw) + '" stroke-linejoin="round" stroke-linecap="round"' + (more ? ' ' + more : '') + '/>';
+    }
+    function L(x1, y1, x2, y2, sw, color, more) {
+      return '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '" fill="none" stroke="' + (color || I) + '" stroke-width="' + (sw == null ? 2.4 : sw) + '" stroke-linecap="round"' + (more ? ' ' + more : '') + '/>';
+    }
+    function T(x, y, s, size, fill, anchor, weight, more) {
+      return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" fill="' + (fill || I) + '" text-anchor="' + (anchor || 'middle') + '" font-weight="' + (weight || 800) + '" dominant-baseline="central"' + (more ? ' ' + more : '') + '>' + s + '</text>';
+    }
+
+    /* ---------- 通用小物件 ---------- */
+    function tree(x, y, s, kind) {
+      s = s || 1;
+      if (kind === 'pine') {
+        var p = '<g>';
+        p += R(x - 2 * s, y - 8 * s, 4 * s, 9 * s, '#B07A4A', 1, 2.2);
+        var tiers = [[y - 26 * s, 15 * s, 23 * s], [y - 17 * s, 18 * s, 23 * s], [y - 7 * s, 21 * s, 22 * s]];
+        function tri(t) { return 'M' + x + ' ' + (t[0] - t[2]) + 'L' + (x - t[1]) + ' ' + t[0] + 'H' + (x + t[1]) + 'Z'; }
+        tiers.forEach(function (t) { p += P(tri([t[0], t[1] + 1.7, t[2] + 2]), I, 0); });
+        tiers.forEach(function (t, i) { p += P(tri(t), ['#5FA873', '#6FB980', '#80C68D'][i], 0); });
+        p += P('M' + (x - 4 * s) + ' ' + (y - 35 * s) + 'L' + x + ' ' + (y - 41 * s) + 'L' + (x + 4 * s) + ' ' + (y - 35 * s), 'none', 2, 'stroke="#FFFFFF" opacity=".4"');
+        return p + '</g>';
+      }
+      var g = '<g>';
+      g += P('M' + (x - 2.6 * s) + ' ' + (y - 12 * s) + 'L' + (x - 2.2 * s) + ' ' + y + 'H' + (x + 2.2 * s) + 'L' + (x + 2.6 * s) + ' ' + (y - 12 * s) + 'Z', '#B07A4A', 2.2);
+      var cy = y - 24 * s;
+      var lobes = [[-10 * s, cy + 6 * s, 10 * s], [10 * s, cy + 6 * s, 10 * s], [0, cy - 4 * s, 13 * s], [0, cy + 8 * s, 9 * s]];
+      lobes.forEach(function (b) { g += '<circle cx="' + (x + b[0]).toFixed(1) + '" cy="' + b[1].toFixed(1) + '" r="' + (b[2] + 1.6).toFixed(1) + '" fill="' + I + '"/>'; });
+      lobes.forEach(function (b) { g += '<circle cx="' + (x + b[0]).toFixed(1) + '" cy="' + b[1].toFixed(1) + '" r="' + b[2].toFixed(1) + '" fill="#93D181"/>'; });
+      g += P('M' + (x - 7 * s) + ' ' + (cy - 8 * s) + 'q' + (4 * s) + ' ' + (-4 * s) + ' ' + (9 * s) + ' ' + (-2 * s), 'none', 2.2, 'stroke="#FFFFFF" opacity=".5"');
+      if (kind === 'fruit') {
+        g += C(x - 6 * s, cy + 1 * s, 2.2 * s, '#F0508C', 1.4);
+        g += C(x + 7 * s, cy - 2 * s, 2.2 * s, '#F0508C', 1.4);
+        g += C(x + 1 * s, cy + 9 * s, 2.2 * s, '#F0508C', 1.4);
+      }
+      return g + '</g>';
+    }
+    function bush(x, y, w, fill) {
+      var es = [[x - w * 0.42, y - 5, w * 0.46, 6], [x + w * 0.42, y - 5, w * 0.46, 6], [x, y - 8.5, w * 0.55, 8.5]];
+      var s = '<g>';
+      es.forEach(function (e) { s += '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + (e[2] + 1.6) + '" ry="' + (e[3] + 1.6) + '" fill="' + I + '"/>'; });
+      es.forEach(function (e) { s += '<ellipse cx="' + e[0] + '" cy="' + e[1] + '" rx="' + e[2] + '" ry="' + e[3] + '" fill="' + (fill || '#93D181') + '"/>'; });
+      return s + '</g>';
+    }
+    function daisy(x, y, col, s) {
+      s = s || 1;
+      return C(x, y, 2.3 * s, col || '#FFFFFF', 1.1) + C(x, y, 0.9 * s, '#FFD23F', 0);
+    }
+    function lamp(x, y) {
+      return '<g>' +
+        '<circle cx="' + x + '" cy="' + (y - 22) + '" r="8.5" fill="#FFE27A" opacity=".3"/>' +
+        L(x, y, x, y - 19, 2.8) +
+        R(x - 3.4, y - 2.8, 6.8, 2.8, '#DCE3EE', 1, 2) +
+        C(x, y - 22, 4.2, '#FFE27A', 2.2) +
+        P('M' + (x - 5.4) + ' ' + (y - 25.4) + 'H' + (x + 5.4), 'none', 2.4) +
+        '</g>';
+    }
+    function bench(x, y, w) {
+      w = w || 26;
+      return '<g>' +
+        R(x - w / 2, y - 12.5, w, 4.4, '#C98B5E', 1.8, 2) +
+        R(x - w / 2, y - 7.2, w, 4.4, '#D9A066', 1.8, 2) +
+        R(x - w / 2 + 2.6, y - 3, 3.2, 4, '#8A5A34', 0.8, 1.8) +
+        R(x + w / 2 - 5.8, y - 3, 3.2, 4, '#8A5A34', 0.8, 1.8) +
+        '</g>';
+    }
+    function sheep(x, y, s, flip) {
+      s = s || 1; flip = flip || 1;
+      var g = '<g transform="translate(' + x + ',' + y + ') scale(' + (flip * s) + ',' + s + ')">';
+      g += L(-7, 6, -7, 12, 2.4) + L(-3, 6, -3, 12, 2.4) + L(3, 6, 3, 12, 2.4) + L(7, 6, 7, 12, 2.4);
+      var blobs = [[0, 0, 8], [-7, 1, 5.4], [7, 1, 5.4], [0, -5, 5.6]];
+      blobs.forEach(function (b) { g += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + (b[2] + 1.5) + '" fill="' + I + '"/>'; });
+      blobs.forEach(function (b) { g += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + b[2] + '" fill="#FFFDF7"/>'; });
+      g += E(-12, -3, 4.8, 3.9, '#3A4259', 1.8);
+      g += E(-15.4, -6, 2.3, 1.4, '#3A4259', 1.4);
+      g += '<circle cx="-13.6" cy="-3.7" r=".9" fill="#fff"/>';
+      g += P('M2 -2 q2 2 4 0 M-4 -3 q2 2 4 0', 'none', 1.4, 'stroke="#C9D2E6"');
+      return g + '</g>';
+    }
+    function win(x, y, w, h, glass, opt) {
+      opt = opt || {};
+      var g = R(x, y, w, h, glass || '#CFE9FF', Math.min(3, w / 4), opt.sw || 2.4);
+      if (opt.cross !== false) {
+        g += L(x + w / 2, y, x + w / 2, y + h, 1.7, I, 'opacity=".5"') + L(x, y + h / 2, x + w, y + h / 2, 1.7, I, 'opacity=".5"');
+      }
+      g += P('M' + (x + w * 0.2).toFixed(1) + ' ' + (y + h * 0.78).toFixed(1) + 'L' + (x + w * 0.62).toFixed(1) + ' ' + (y + h * 0.2).toFixed(1), 'none', 1.8, 'stroke="#FFFFFF" opacity=".8"');
+      return g;
+    }
+    function door(x, y, w, h, fill) {
+      return R(x, y, w, h, fill || '#D99A5B', 2.2, 2.8) +
+        L(x + w / 2, y + 2, x + w / 2, y + h, 1.7, I, 'opacity=".3"') +
+        C(x + w - 4, y + h * 0.56, 1.7, '#FFD23F', 1.3);
+    }
+    function gable(px, py, lx, rx, ey, fill, sw) {
+      var g = P('M' + lx + ' ' + ey + 'L' + px + ' ' + py + 'L' + rx + ' ' + ey + 'Z', fill, sw || 3.2);
+      g += P('M' + (px - (px - lx) * 0.4).toFixed(1) + ' ' + (ey - (ey - py) * 0.45).toFixed(1) + 'L' + (px - (px - lx) * 0.08).toFixed(1) + ' ' + (py + (ey - py) * 0.3).toFixed(1), 'none', 2, 'stroke="#FFFFFF" opacity=".38"');
+      return g;
+    }
+    function board(cx, cy, emoji, text, bg, fg) {
+      bg = bg || I; fg = fg || '#FFFFFF';
+      var n = text.length, tw = n * 9.6, ew = 12, gap = 2, pad = 6.5;
+      var w = pad + ew + gap + tw + pad, h = 13.6;
+      var x0 = cx - w / 2, y0 = cy - h / 2;
+      return '<g>' +
+        R(x0, y0, w, h, bg, 4.4, 2.3) +
+        T(x0 + pad + ew / 2, cy + 0.3, emoji, 10, fg, 'middle', 700, 'font-family="Segoe UI Emoji,Apple Color Emoji,sans-serif"') +
+        T(x0 + pad + ew + gap, cy + 0.5, text, 9.6, fg, 'start', 900, 'letter-spacing=".04em"') +
+        '</g>';
+    }
+    function star(cx, cy, ro, ri, fill) {
+      var p = '';
+      for (var i = 0; i < 10; i++) {
+        var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? ri : ro;
+        p += (i ? 'L' : 'M') + (cx + Math.cos(a) * r).toFixed(1) + ' ' + (cy + Math.sin(a) * r).toFixed(1);
+      }
+      return P(p + 'Z', fill, 0);
+    }
+    function duck(x, y, f) {
+      f = f || 1;
+      return '<g>' +
+        '<path d="M' + (x - 12 * f) + ' ' + (y + 5) + 'q' + (12 * f) + ' 5 ' + (24 * f) + ' 0" fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".75"/>' +
+        E(x, y, 7.6, 4.7, '#FFFDF7', 2) +
+        C(x + 5.6 * f, y - 4, 3.4, '#FFFDF7', 2) +
+        P('M' + (x + 8.2 * f) + ' ' + (y - 4) + 'l' + (4 * f) + ' 1.3l' + (-4 * f) + ' 1.7z', '#FF8A3D', 1.2) +
+        '<circle cx="' + (x + 6 * f) + '" cy="' + (y - 4.6) + '" r=".7" fill="' + I + '"/>' +
+        '</g>';
+    }
+    function reeds(x, y, n, dir) {
+      dir = dir || 1;
+      var s = '<g>';
+      for (var i = 0; i < n; i++) {
+        var bx = x + i * 5.4 * dir, h = 11 + ((i * 7) % 9);
+        s += P('M' + bx + ' ' + y + 'q' + (2 * dir) + ' ' + (-h * 0.5) + ' ' + (3.6 * dir) + ' ' + (-h), 'none', 2);
+        s += E(bx + 3.8 * dir, y - h - 1.6, 1.8, 3.8, '#A9744A', 1.4);
+      }
+      return s + '</g>';
+    }
+
+    /* ============ 0. 草地底色 ============ */
+    add('<defs>' +
+      '<pattern id="gt" width="28" height="24" patternUnits="userSpaceOnUse">' +
+        '<path d="M6 8l2-3 2 3M18 19l2-3 2 3M22 6l1.6-2.4L25 6" fill="none" stroke="#CBE0B4" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '</pattern>' +
+      '<pattern id="cob" width="20" height="13" patternUnits="userSpaceOnUse">' +
+        '<rect width="20" height="13" fill="#FBEFD8"/>' +
+        '<path d="M0 0H20M0 6.5H20M0 13H20M5 0V6.5M13 0V6.5M9 6.5V13M17 6.5V13" fill="none" stroke="#E7D4AE" stroke-width="1.5"/>' +
+      '</pattern>' +
+      '<pattern id="cobf" width="20" height="13" patternUnits="userSpaceOnUse">' +
+        '<rect width="20" height="13" fill="#F6EAD4"/>' +
+        '<path d="M0 0H20M0 6.5H20M0 13H20M5 0V6.5M13 0V6.5M9 6.5V13M17 6.5V13" fill="none" stroke="#E2CEA8" stroke-width="1.5"/>' +
+      '</pattern>' +
+      '<linearGradient id="riv" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#B9E9F8"/><stop offset="1" stop-color="#98D7F0"/>' +
+      '</linearGradient>' +
+    '</defs>');
+    add('<rect width="960" height="540" fill="#E7F1D7"/>');
+    add('<rect width="960" height="540" fill="url(#gt)"/>');
+    add('<ellipse cx="44" cy="52" rx="76" ry="72" fill="#DCEBC6" opacity=".85"/>');
+    add('<ellipse cx="896" cy="48" rx="92" ry="60" fill="#DCEBC6" opacity=".85"/>');
+    add('<ellipse cx="892" cy="474" rx="104" ry="86" fill="#DCEBC6" opacity=".8"/>');
+    add('<ellipse cx="34" cy="452" rx="66" ry="96" fill="#DCEBC6" opacity=".8"/>');
+    // 左侧麦田
+    add(R(8, 152, 58, 80, '#F5E7C2', 6, 2.4));
+    for (var fy = 162; fy <= 224; fy += 8.5) add(L(13, fy, 61, fy, 2.2, '#DFC994', 'opacity=".9"'));
+    // 镇内步道
+    ['M296 198H322', 'M640 198H664', 'M626 370H658'].forEach(function (d) {
+      add('<path d="' + d + '" fill="none" stroke="#F1E3C4" stroke-width="11" stroke-linecap="round"/>');
+    });
+
+    /* ============ 1. 河 ============ */
+    var RIV = 'M0 248C120 238 230 252 340 246C450 240 560 252 660 246C770 240 870 252 960 246L960 308C870 302 770 314 660 308C560 302 450 314 340 308C230 302 120 314 0 310Z';
+    var bankT = 'M0 248C120 238 230 252 340 246C450 240 560 252 660 246C770 240 870 252 960 246';
+    var bankB = 'M0 310C120 314 230 302 340 308C450 314 560 302 660 308C770 314 870 302 960 308';
+    add('<path d="' + RIV + '" fill="url(#riv)" stroke="' + I + '" stroke-width="3"/>');
+    add('<path d="M56 270q14-6 28 0M166 286q14-6 28 0M298 278q14-6 28 0M420 268q14-6 28 0M556 284q14-6 28 0M660 276q14-6 28 0M716 290q14-6 28 0M846 278q14-6 28 0" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>');
+    add('<path d="M110 294q10-4 20 0M360 294q10-4 20 0M520 294q10-4 20 0M760 292q10-4 20 0" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity=".45"/>');
+    // 石砌护堤
+    add('<path d="' + bankT + '" fill="none" stroke="' + I + '" stroke-width="11"/>');
+    add('<path d="' + bankT + '" fill="none" stroke="#F2E6CF" stroke-width="6"/>');
+    add('<path d="' + bankB + '" fill="none" stroke="' + I + '" stroke-width="11"/>');
+    add('<path d="' + bankB + '" fill="none" stroke="#F2E6CF" stroke-width="6"/>');
+    // 下水石阶
+    add('<g>' + R(240, 242, 22, 4.6, '#F2E6CF', 1, 2) + R(242, 246.6, 18, 4.4, '#EBDFC4', 1, 2) + R(244.5, 251, 13, 4.4, '#E2D5B8', 1, 2) + '</g>');
+    add('<g>' + R(552, 302, 22, 4.6, '#F2E6CF', 1, 2) + R(554, 297.4, 18, 4.4, '#EBDFC4', 1, 2) + R(556.5, 293, 13, 4.4, '#E2D5B8', 1, 2) + '</g>');
+    // 睡莲
+    [[176, 280], [196, 290], [338, 284], [352, 276], [520, 290], [668, 282], [712, 274], [702, 292], [850, 268], [864, 286], [420, 288], [248, 272]].forEach(function (p, i) {
+      add(E(p[0], p[1], 6.5, 3.2, '#8FCF7C', 1.6));
+      if (i % 3 === 0) add(C(p[0] + 1, p[1] - 1.6, 2.2, '#FFD6E8', 1.4) + C(p[0] + 1, p[1] - 1.6, 0.9, '#FFE27A', 0));
+    });
+    // 石头
+    [[252, 300, 5.5, 3.4], [466, 258, 4.6, 2.8], [742, 300, 5, 3]].forEach(function (k) {
+      add(E(k[0], k[1], k[2], k[3], '#DDD6C6', 1.8));
+      add('<path d="M' + (k[0] - 9) + ' ' + (k[1] + 5) + 'q9 4 18 0" fill="none" stroke="#FFFFFF" stroke-width="1.8" opacity=".7"/>');
+    });
+    // 小木船
+    add('<g>' + P('M416 272Q432 285 448 272L443 281Q432 288 421 281Z', '#E8B97C', 2.2) + L(422, 273, 442, 273, 1.8, I, 'opacity=".5"') + L(414, 269, 452, 277, 2.4, '#B07A4A') + '</g>');
+    // 鸭子
+    add(duck(614, 279, 1) + duck(637, 287, -1));
+    // 香蒲
+    add(reeds(236, 250, 3, 1) + reeds(604, 250, 3, -1) + reeds(128, 307, 3, 1) + reeds(496, 308, 2, -1) + reeds(724, 309, 3, 1));
+
+    /* ============ 2. 道路（分层描边，路口自然并合） ============ */
+    var PASSES = [
+      { w: 38, c: I }, { w: 32, c: '#FFF4E0' }, { w: 22, c: I }, { w: 16, c: '#F6CE96' }
+    ];
+    function ringEl(w, c) {
+      return '<rect x="96" y="138" width="696" height="290" rx="26" fill="none" stroke="' + c + '" stroke-width="' + w + '"/>';
+    }
+    function stubEl(w, c) {
+      return '<path d="M796 282H840" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>';
+    }
+    function exitEl(w, c, d) {
+      return '<path d="' + d + '" fill="none" stroke="' + c + '" stroke-width="' + w + '"/>';
+    }
+    var LANE_W = [22, 18, 13, 8];
+    PASSES.forEach(function (ps, pi) {
+      add(ringEl(ps.w, ps.c));
+      add(stubEl(ps.w, ps.c));
+      add(exitEl(ps.w, ps.c, 'M440 -8V138'));
+      add(exitEl(ps.w, ps.c, 'M440 428V548'));
+      // 中央巷（第 8 条路）：窄巷，自北街经中央石桥通南街
+      add('<path d="M300 138V428" fill="none" stroke="' + ps.c + '" stroke-width="' + LANE_W[pi] + '"/>');
+    });
+    // 车道中线虚线
+    add('<g fill="none" stroke="#FFFDF7" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="7 9" opacity=".95">' +
+      '<rect x="96" y="138" width="696" height="290" rx="26"/>' +
+      '<path d="M796 282H836"/>' +
+      '<path d="M440 -8V138"/><path d="M440 428V548"/>' +
+      '</g>');
+    // 中央巷中线（细虚线）
+    add('<path d="M300 152V418" fill="none" stroke="#FFFDF7" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="4 8" opacity=".85"/>');
+    // 斑马线（8 个居民门口）
+    function zebra(cx, cy) {
+      var s = '';
+      for (var i = -2; i <= 2; i++) s += '<rect x="' + (cx + i * 5.6 - 2.3) + '" y="' + (cy - 7) + '" width="4.6" height="14" rx="1.2" fill="#FFFDF7" opacity=".92"/>';
+      return '<g>' + s + '</g>';
+    }
+    [170, 350, 530, 716].forEach(function (x) { add(zebra(x, 138)); });
+    [158, 345, 535, 722].forEach(function (x) { add(zebra(x, 428)); });
+
+    // 两座石桥
+    function bridge(cx, w) {
+      w = w || 38;
+      var s = '', x0 = cx - w / 2, y0 = 228, y1 = 326, iw = w >= 34 ? 16 : 8;
+      var rail = w >= 34 ? 16.4 : 11;
+      s += R(x0, y0, w, y1 - y0, '#F0DFC0', w >= 34 ? 6 : 4, 3);
+      for (var y = y0 + 10; y < y1 - 4; y += 11) s += L(x0 + 3, y, x0 + w - 3, y, 1.4, I, 'opacity=".18"');
+      s += '<rect x="' + (cx - iw / 2) + '" y="' + y0 + '" width="' + iw + '" height="' + (y1 - y0) + '" fill="#F6CE96"/>';
+      s += L(cx - iw / 2, y0, cx - iw / 2, y1, 2.4) + L(cx + iw / 2, y0, cx + iw / 2, y1, 2.4);
+      s += '<path d="M' + cx + ' ' + (y0 + 8) + 'V' + (y1 - 8) + '" fill="none" stroke="#FFFDF7" stroke-width="' + (w >= 34 ? 1.8 : 1.2) + '" stroke-linecap="round" stroke-dasharray="' + (w >= 34 ? '7 9' : '4 7') + '"/>';
+      [cx - rail, cx + rail].forEach(function (rx) {
+        s += R(rx - 1.7, y0 + 2, 3.4, y1 - y0 - 4, '#FFF6E4', 1.5, 2.2);
+        for (var py = y0 + 9; py <= y1 - 9; py += 15) s += C(rx, py, w >= 34 ? 2.6 : 2.2, '#FFF6E4', 2);
+      });
+      return '<g>' + s + '</g>';
+    }
+    add(bridge(96)); add(bridge(792)); add(bridge(300, 26));
+
+    // 警署前院
+    add(R(834, 298, 118, 68, 'url(#cobf)', 12, 2.8));
+
+    /* ============ 3. 河北岸：社区菜园 · 中央广场 · 街角乐园 ============ */
+    // 中央广场
+    add(R(318, 160, 324, 78, 'url(#cob)', 12, 2.8));
+    // 凉亭
+    add(E(480, 229, 37, 8.5, '#EFE0C4', 2.6));
+    add(E(480, 224, 30, 6.2, '#FFF6E4', 2.2));
+    [454.4, 468.4, 488.4, 502.4].forEach(function (px) { add(R(px, 198, 3.6, 26, '#FFFDF7', 1.2, 2.2)); });
+    add(P('M480 174L516 198Q480 207 444 198Z', '#F4796B', 2.8));
+    add(P('M480 181L466 196', 'none', 2, 'stroke="#FFFFFF" opacity=".4"'));
+    add(L(480, 174, 480, 166, 2.2) + C(480, 164, 2.6, '#FFD23F', 1.6));
+    // 花坛
+    add(E(348, 198, 25, 12.5, '#CDE8B5', 2.2));
+    [[336, 194, '#F0508C'], [348, 191, '#FFD23F'], [361, 194, '#FFFFFF'], [341, 203, '#FF8A3D'], [354, 203, '#F0508C'], [366, 201, '#FFD23F']].forEach(function (f) {
+      add(daisy(f[0], f[1], f[2], 1.15));
+    });
+    add(E(612, 198, 25, 12.5, '#CDE8B5', 2.2));
+    [[600, 194, '#FFD23F'], [612, 191, '#F0508C'], [625, 194, '#FFFFFF'], [605, 203, '#F0508C'], [618, 203, '#FF8A3D'], [630, 201, '#FFFFFF']].forEach(function (f) {
+      add(daisy(f[0], f[1], f[2], 1.15));
+    });
+    add(bench(396, 232) + bench(564, 232));
+    add(lamp(330, 186) + lamp(630, 186));
+    add(T(348, 224, '中央广场', 8.4, '#8A7A5E', 'middle', 800, 'letter-spacing=".2em"'));
+    // 社区菜园
+    add(R(230, 172, 56, 28, '#D6F0FA', 3, 2.6, 'opacity=".96"'));
+    add(P('M226 172L256 158L286 172Z', '#E3F5FC', 2.6));
+    add(L(244, 172, 244, 200, 1.6, I, 'opacity=".38"') + L(258, 160, 258, 200, 1.6, I, 'opacity=".38"') + L(272, 172, 272, 200, 1.6, I, 'opacity=".38"'));
+    add(L(230, 186, 286, 186, 1.6, I, 'opacity=".32"'));
+    add(R(252, 183, 12, 17, '#FFF6E4', 1.4, 2));
+    add(C(238, 193.5, 4, '#8FCF7C', 1.6) + C(278, 193, 4.4, '#9BD88A', 1.6));
+    // 菜畦 A：卷心菜
+    add(R(148, 178, 72, 24, '#E8D1A8', 4, 2.2));
+    for (var gy = 0; gy < 2; gy++) {
+      for (var gx = 0; gx < 4; gx++) {
+        var ccx = 160 + gx * 16.6, ccy = 186 + gy * 9.5;
+        add(C(ccx, ccy, 4.1, '#9BD48B', 1.8));
+        add(P('M' + (ccx - 2.2) + ' ' + ccy + 'q2.2 -2.6 4.4 0', 'none', 1.4, 'stroke="#63A85A"'));
+      }
+    }
+    // 菜畦 B：胡萝卜缨
+    add(R(148, 208, 72, 24, '#E8D1A8', 4, 2.2));
+    for (gy = 0; gy < 2; gy++) {
+      for (gx = 0; gx < 6; gx++) {
+        var tx2 = 158 + gx * 10.6, ty2 = 217 + gy * 9.5;
+        add(P('M' + tx2 + ' ' + ty2 + 'l-3 -5M' + tx2 + ' ' + ty2 + 'l0 -6M' + tx2 + ' ' + ty2 + 'l3 -5', 'none', 1.9, 'stroke="#63A85A"'));
+        add(C(tx2, ty2 + 2.2, 1.9, '#FF8A3D', 1.2));
+      }
+    }
+    // 向日葵
+    [236, 252, 268, 284].forEach(function (sx, i) {
+      var h = i % 2 ? 24 : 20;
+      add(L(sx, 238, sx, 238 - h, 2.4, '#4E8B4E'));
+      add(P('M' + sx + ' ' + (238 - h * 0.45) + 'q-6 -4 -8 0q4 2 8 0M' + sx + ' ' + (238 - h * 0.65) + 'q6 -4 8 0q-4 2 -8 0', '#63A85A', 1.2));
+      var hy = 238 - h - 2;
+      for (var k = 0; k < 8; k++) {
+        var a = k * Math.PI / 4;
+        add(C((sx + Math.cos(a) * 4.8).toFixed(1), (hy + Math.sin(a) * 4.8).toFixed(1), 2.6, '#FFD23F', 1.4));
+      }
+      add(C(sx, hy, 3.4, '#8A5A2B', 1.6));
+    });
+    // 街角乐园
+    add(R(670, 206, 44, 26, '#F7E3B5', 6, 2.4));
+    add(R(674, 210, 36, 18, 'none', 4, 1.8, 'stroke="#E3CB94"'));
+    add(P('M684 218h8l-1.2 6h-5.6z', '#5FA8E8', 1.8) + P('M685 218q3 -6 6 0', 'none', 1.8));
+    add(L(699, 221, 705, 228, 2.2, '#F0508C') + C(707, 229, 2.2, '#F0508C', 1.4));
+    add(R(714, 190, 20, 16, '#FFD23F', 2.2, 2.4));
+    add(L(717, 206, 717, 230, 2.8) + L(731, 206, 731, 230, 2.8));
+    add(P('M714 196L694 222L686 219L707 193Z', '#5FA8E8', 2.4));
+    add(L(737, 230, 737, 190, 2.4) + L(745, 230, 745, 192, 2.4));
+    for (var ly = 230; ly >= 198; ly -= 10) add(L(737, ly, 745, ly, 2, I, 'opacity=".7"'));
+    add(tree(756, 216, 0.95, 'fruit'));
+    add(bush(666, 232, 13) + daisy(678, 202, '#FFFFFF', 1) + daisy(708, 202, '#F0508C', 1));
+
+    /* ============ 4. 河南岸：池塘 · 河畔集市 · 民居 ============ */
+    // 池塘
+    add(E(208, 362, 58, 25, '#A6DDF2', 2.8));
+    add(E(208, 361, 51, 20, 'none', 1.8, 'stroke="#FFFFFF" opacity=".45"'));
+    [[154, 350, 5, 3], [176, 341, 4, 2.6], [246, 343, 4.5, 2.8], [267, 368, 4, 2.4], [240, 385, 5, 2.6], [180, 384, 4, 2.4]].forEach(function (k) {
+      add(E(k[0], k[1], k[2], k[3], '#DDD6C6', 1.8));
+    });
+    add(R(136, 369, 28, 9, '#D9A066', 2, 2.2));
+    [142, 148, 154, 160].forEach(function (px) { add(L(px, 370, px, 377, 1.5, I, 'opacity=".45"')); });
+    add(R(138, 378, 3, 7, '#8A5A34', 1, 1.8) + R(159, 378, 3, 7, '#8A5A34', 1, 1.8));
+    add(E(232, 358, 7.4, 3.5, '#8FCF7C', 1.6) + C(233, 356.5, 2.1, '#FFD6E8', 1.3));
+    add(E(180, 372, 6.4, 3, '#8FCF7C', 1.6));
+    add(duck(192, 356, 1) + duck(222, 369, -1));
+    add(reeds(254, 383, 3, 1));
+    add(tree(134, 346, 0.86));
+    // 河畔集市
+    add(R(344, 336, 282, 68, 'url(#cob)', 12, 2.8));
+    add(P('M352 342Q485 350 618 342', 'none', 1.8));
+    (function () {
+      var cols = ['#F0508C', '#FFD23F', '#5FA8E8', '#8FCF7C'];
+      for (var i = 0; i < 12; i++) {
+        var t = (i + 0.5) / 12, u = 1 - t;
+        var x = u * u * 352 + 2 * u * t * 485 + t * t * 618;
+        var y = u * u * 342 + 2 * u * t * 350 + t * t * 342;
+        add(P('M' + (x - 3) + ' ' + y + 'L' + (x + 3) + ' ' + y + 'L' + x + ' ' + (y + 7.2) + 'Z', cols[i % 4], 1.4));
+      }
+    })();
+    function stall(cx, top, stripeA, goods) {
+      var s = '';
+      s += R(cx - 26, top + 14, 4, 34, '#D9A066', 1.4, 2.2) + R(cx + 22, top + 14, 4, 34, '#D9A066', 1.4, 2.2);
+      s += R(cx - 29, top + 24, 58, 24, '#FFF6E4', 3, 2.6);
+      s += L(cx - 27, top + 36, cx + 27, top + 36, 1.8, I, 'opacity=".32"');
+      s += R(cx - 29, top + 43.5, 58, 4.5, '#E8D1A8', 1, 2.2);
+      s += P('M' + (cx - 28) + ' ' + top + 'H' + (cx + 28) + 'L' + (cx + 34) + ' ' + (top + 16) + 'H' + (cx - 34) + 'Z', '#FFFDF7', 2.6);
+      for (var i = 0; i < 6; i += 2) {
+        var t0 = cx - 28 + i * 56 / 6, t1 = cx - 28 + (i + 1) * 56 / 6;
+        var b0 = cx - 34 + i * 68 / 6, b1 = cx - 34 + (i + 1) * 68 / 6;
+        s += P('M' + t0 + ' ' + (top + 2) + 'H' + t1 + 'L' + b1 + ' ' + (top + 15) + 'H' + b0 + 'Z', stripeA, 0);
+      }
+      s += P('M' + (cx - 28) + ' ' + top + 'H' + (cx + 28) + 'L' + (cx + 34) + ' ' + (top + 16) + 'H' + (cx - 34) + 'Z', 'none', 2.6);
+      for (var k = 0; k < 7; k++) {
+        s += C(cx - 30 + k * 10, top + 16, 4.2, k % 2 ? stripeA : '#FFFDF7', 2.1);
+      }
+      var gy = top + 23.6;
+      if (goods === 'fruit') {
+        ['#F0508C', '#FF8A3D', '#8FCF7C', '#F2C14E', '#F0508C', '#FF8A3D'].forEach(function (c, i) {
+          s += C(cx - 18 + i * 7.2, gy, 3.2, c, 1.5);
+        });
+      } else if (goods === 'bake') {
+        [-16, 0, 16].forEach(function (dx) {
+          s += E(cx + dx, gy + 0.6, 6.2, 3.5, '#D99A5B', 1.8);
+          s += P('M' + (cx + dx - 2.5) + ' ' + (gy - 0.8) + 'l2.5 -2.2l2.5 2.2', 'none', 1.4, 'stroke="#8A5A2B"');
+        });
+      } else {
+        [-17, 0, 17].forEach(function (dx, i) {
+          s += R(cx + dx - 4.4, gy - 2 + 5, 8.8, 9, ['#F0508C', '#5FA8E8', '#7C5CFF'][i], 1.6, 1.8);
+          s += L(cx + dx - 2, gy + 12, cx + dx - 2, gy + 2, 1.6, '#4E8B4E') + L(cx + dx + 1.6, gy + 12, cx + dx + 1.6, gy + 5, 1.6, '#4E8B4E');
+          s += C(cx + dx - 2, gy - 1.4, 2.8, ['#FFD23F', '#F0508C', '#FF8A3D'][i], 1.3) + C(cx + dx + 2, gy + 2, 2.6, ['#FFFFFF', '#FFD23F', '#FFFFFF'][i], 1.3);
+        });
+      }
+      return '<g>' + s + '</g>';
+    }
+    add(stall(392, 348, '#F0508C', 'fruit'));
+    add(stall(486, 348, '#5FA8E8', 'bake'));
+    add(stall(580, 348, '#FFD23F', 'flower'));
+    // 木桶 & 木箱
+    add(R(437, 385, 15, 14, '#D9A066', 3, 2.2) + E(444.5, 385, 7.5, 2.6, '#E8B97C', 2) + L(438, 390, 451, 390, 1.4, I, 'opacity=".4"') + L(438, 395, 451, 395, 1.4, I, 'opacity=".4"'));
+    add(R(527, 388, 13, 11, '#E8B97C', 1.6, 2.2) + L(527, 393.5, 540, 393.5, 1.4, I, 'opacity=".4"'));
+    add(T(485, 400.4, '河畔集市', 8.2, '#8A7A5E', 'middle', 800, 'letter-spacing=".2em"'));
+    // 民居 A / B
+    add(R(662, 352, 44, 36, '#FFE9B8', 2.5, 2.8));
+    add(gable(684, 332, 656, 712, 352, '#4FB8B0', 2.8));
+    add(R(696, 335, 8, 17, '#EBD7B6', 1.2, 2.2));
+    add(R(674, 368, 12, 20, '#D99A5B', 2, 2.2) + C(683, 378, 1.4, '#FFD23F', 1));
+    add(win(691, 364, 12, 12, '#CFE9FF', { sw: 2.2 }));
+    add(R(720, 362, 44, 34, '#FFD9E2', 2.5, 2.8));
+    add(gable(742, 343, 716, 768, 362, '#F4796B', 2.8));
+    add(R(724, 347, 8, 15, '#EBD7B6', 1.2, 2.2));
+    add(C(742, 377, 6, '#CFE9FF', 2) + L(736, 377, 748, 377, 1.6, I, 'opacity=".55"') + L(742, 371, 742, 383, 1.6, I, 'opacity=".55"'));
+    add(R(750, 380, 11, 16, '#D99A5B', 1.8, 2.2) + C(758, 388, 1.2, '#FFD23F', 1));
+    add(win(725, 372, 11, 11, '#CFE9FF', { sw: 2.2 }));
+    add(bush(650, 398, 11) + bush(768, 396, 9));
+    // 间隙绿化
+    add(tree(638, 370, 0.68) + daisy(654, 396, '#FFFFFF', 1.1) + daisy(662, 390, '#F0508C', 1.1));
+
+    /* ============ 5. 河南岸外围 / 镇外装饰 ============ */
+    // 左侧果园 & 草垛
+    add(tree(18, 352, 0.82, 'fruit') + tree(56, 398, 0.82, 'fruit') + tree(22, 446, 0.78, 'fruit'));
+    add(P('M28 488Q46 460 64 488Z', '#F2C14E', 2.4));
+    add(P('M34 484q6 -10 12 -4M44 486q6 -8 12 -2M40 480q6 -8 10 -2', 'none', 1.6, 'stroke="#C99A2E"'));
+    add(L(46, 462, 46, 452, 2, '#C99A2E') + C(46, 450, 2.2, '#FFD23F', 1.2));
+    add(tree(50, 534, 0.72, 'pine') + bush(22, 504, 13) + bush(66, 456, 12) + bush(66, 524, 11));
+    [[12, 486, '#FFFFFF'], [70, 482, '#FFD23F'], [12, 520, '#F0508C'], [38, 510, '#FFD23F']].forEach(function (f) { add(daisy(f[0], f[1], f[2], 1.05)); });
+    // 水塔
+    add(L(28, 72, 22, 108, 3) + L(56, 72, 62, 108, 3));
+    add(L(30, 84, 56, 98, 2.2) + L(56, 84, 30, 98, 2.2));
+    add(R(22, 44, 40, 30, '#DFE9F5', 4, 3));
+    add(P('M20 46L42 30L64 46Z', '#F4796B', 3));
+    add(L(28, 56, 56, 56, 2, '#FFFDF7', 'opacity=".6"'));
+    add(T(42, 63, '枫糖镇', 8.4, I, 'middle', 900, 'letter-spacing=".06em"'));
+    add(E(42, 108, 22, 3.6, 'rgba(29,42,74,.12)', 0));
+    add(tree(20, 114, 0.68, 'fruit') + bush(72, 116, 12));
+    // 东北角：小屋 & 树
+    add(tree(842, 58, 0.82, 'pine') + tree(944, 106, 0.78, 'fruit'));
+    add(R(874, 74, 44, 38, '#E8E0FF', 2.5, 2.8));
+    add(gable(896, 52, 866, 926, 74, '#7C5CFF', 2.8));
+    add(R(908, 55, 8, 17, '#EBD7B6', 1.2, 2.2));
+    add(door(882, 88, 12, 24, '#D99A5B'));
+    add(win(899, 86, 13, 13, '#CFE9FF', { sw: 2.2 }));
+    add(daisy(872, 116, '#FFFFFF', 1) + daisy(934, 116, '#FFD23F', 1));
+    // 东侧（警署上方）：小屋 & 树
+    add(tree(834, 152, 0.84) + tree(944, 170, 0.76, 'fruit'));
+    add(R(878, 172, 44, 32, '#FFEFC7', 2.5, 2.8));
+    add(gable(900, 152, 872, 928, 172, '#F4796B', 2.8));
+    add(R(912, 155, 8, 15, '#EBD7B6', 1.2, 2.2));
+    add(door(888, 184, 12, 20, '#D99A5B'));
+    add(win(905, 182, 12, 12, '#CFE9FF', { sw: 2.2 }));
+    add(bush(900, 214, 12));
+    // 右下角：两栋民居 & 树
+    add(tree(820, 462, 0.78, 'pine') + tree(942, 490, 0.82, 'fruit'));
+    add(R(821, 458, 38, 24, '#FFF0CC', 2.5, 2.8));
+    add(gable(840, 440, 816, 864, 458, '#F4796B', 2.8));
+    add(R(848, 443, 7, 13, '#EBD7B6', 1.2, 2.2));
+    add(door(830, 466, 11, 16, '#8FD0B0'));
+    add(win(845, 465, 11, 11, '#CFE9FF', { sw: 2.2 }));
+    add(R(882, 482, 40, 28, '#FFE2EC', 2.5, 2.8));
+    add(gable(902, 464, 877, 927, 482, '#8B76E8', 2.8));
+    add(R(888, 467, 7, 13, '#EBD7B6', 1.2, 2.2));
+    add(door(896, 492, 11, 18, '#D99A5B'));
+    add(win(910, 488, 10, 10, '#CFE9FF', { sw: 2.2 }));
+    add(tree(874, 534, 0.66) + bush(820, 536, 12) + bush(878, 504, 9));
+    [[894, 516, '#FFFFFF'], [928, 512, '#F0508C'], [860, 524, '#FFD23F'], [950, 534, '#FFFFFF']].forEach(function (f) { add(daisy(f[0], f[1], f[2], 1)); });
+    // 上方间隙树 & 路灯
+    add(tree(252, 115, 0.88) + bush(228, 119, 11));
+    add(tree(654, 115, 0.8));
+    add(lamp(282, 118) + lamp(630, 118));
+    // 下方间隙
+    add(tree(258, 508, 0.76, 'fruit'));
+    add(tree(624, 522, 0.86) + bench(648, 523, 24));
+    add(bush(244, 526, 10) + bush(472, 526, 12) + bush(405, 524, 11));
+    add(tree(405, 522, 0.58));
+    add(lamp(256, 448) + lamp(408, 448) + lamp(654, 448));
+    add(lamp(75, 196) + lamp(75, 344) + lamp(812, 198));
+    // 镇口牌坊（北出口）
+    add(R(415, 12, 6, 30, '#D9A066', 2, 2.4) + R(459, 12, 6, 30, '#D9A066', 2, 2.4));
+    add(R(406, 2, 68, 20, '#FFF6E4', 7, 3));
+    add(T(440, 12.4, '🍁 枫糖镇', 11.2, I, 'middle', 900, 'letter-spacing=".06em"'));
+    // 指北针
+    add('<g>' +
+      C(938, 25, 12.5, 'rgba(255,253,247,.92)', 2.4) +
+      P('M938 15L942 25H934Z', '#E5484D', 1.6) +
+      P('M938 15L938 35L934 25Z', '#F0508C', 1.6) +
+      L(928, 25, 948, 25, 1.4, I, 'opacity=".55"') +
+      T(938, 7, '北', 7.8, I, 'middle', 900) +
+      '</g>');
+
+    /* ============ 6. 9 个功能建筑（标准地块） ============ */
+    function bRepair(cx, base) {
+      var s = '';
+      s += R(cx + 26, 18, 13, 32, '#EBD7B6', 1.5, 2.6) + R(cx + 23, 14, 19, 6, '#D9C09A', 1.5, 2.6);
+      s += C(cx + 33, 8.5, 3.1, '#F3F6FB', 1.8) + C(cx + 40, 4.5, 2.1, '#F3F6FB', 1.6) + C(cx + 28, 2.4, 1.7, '#F3F6FB', 1.4);
+      s += gable(cx, 32, cx - 51, cx + 51, 58, '#F4796B', 3.2);
+      s += P('M' + (cx - 49) + ' 59H' + (cx + 49), 'none', 3, 'stroke="#FFE9B8"');
+      s += R(cx - 44, 58, 88, 54, '#FFE9B8', 3, 3.2);
+      s += win(cx - 36, 78, 18, 20);
+      s += win(cx + 18, 78, 18, 20);
+      s += door(cx - 12, 80, 24, 32, '#D99A5B');
+      s += board(cx, 66, '🔧', '修理铺');
+      s += R(cx - 20, base, 40, 6, '#EFE3CC', 1.5, 2.4);
+      return s;
+    }
+    function bLibrary(cx, base) {
+      var s = '';
+      s += R(cx - 58, base + 4, 116, 5, '#F3E8D2', 1.2, 2.4);
+      s += R(cx - 52, base - 1, 104, 5, '#F7EDD9', 1.2, 2.4);
+      s += R(cx - 46, base - 6, 92, 5, '#FAF1DF', 1.2, 2.4);
+      s += R(cx - 40, 62, 80, 44, '#FFF3D9', 3, 3.2);
+      s += P('M' + (cx - 48) + ' 62L' + cx + ' 34L' + (cx + 48) + ' 62Z', '#6FAEE8', 3.2);
+      s += P('M' + (cx - 32) + ' 58L' + cx + ' 42L' + (cx + 32) + ' 58', 'none', 1.8, 'stroke="#1D2A4A" opacity=".26"');
+      s += C(cx, 52, 4.6, '#FFFDF7', 2);
+      s += R(cx - 49, 60, 98, 6, '#FFF6E4', 1.5, 2.6);
+      s += L(cx, 34, cx, 17, 2.4) + P('M' + cx + ' 17L' + (cx + 14) + ' 21L' + cx + ' 25Z', '#F4796B', 1.8);
+      [cx - 33, cx + 33].forEach(function (px) {
+        s += R(px - 4, 77, 8, 29, '#FFFDF7', 1.6, 2.4);
+        s += R(px - 6, 77, 12, 3.6, '#F3E8D2', 1, 2.2);
+        s += R(px - 5.5, 102, 11, 3.2, '#F3E8D2', 1, 2.2);
+      });
+      s += P('M' + (cx - 12) + ' 106V86Q' + cx + ' 74 ' + (cx + 12) + ' 86V106Z', '#B57A4F', 2.8);
+      s += C(cx + 7, 96, 1.7, '#FFD23F', 1.4);
+      s += win(cx - 24, 83, 11, 17, '#CFE9FF', { sw: 2.2 });
+      s += win(cx + 13, 83, 11, 17, '#CFE9FF', { sw: 2.2 });
+      s += board(cx, 69.5, '📚', '图书馆');
+      return s;
+    }
+    function bPlanning(cx, base) {
+      var s = '';
+      s += L(cx + 8, 32, cx + 8, 19, 2.4) + C(cx + 8, 16, 2.6, '#FFD23F', 1.8);
+      s += R(cx - 28, 32, 40, 16, '#B7A6F5', 2.4, 2.8);
+      s += R(cx - 22, 37, 10, 6, '#E9E2FF', 1.2, 1.8);
+      s += R(cx + 28, 38, 12, 9, '#F4796B', 1.6, 2.2);
+      s += C(cx + 31, 34, 4, '#8FCF7C', 2) + C(cx + 37, 35, 3.4, '#9BD88A', 2);
+      s += R(cx - 50, 47, 100, 14, '#8B76E8', 3, 3.2);
+      s += R(cx - 44, 60, 88, 52, '#FFFDF7', 3, 3.2);
+      s += board(cx, 68, '📐', '规划工作室');
+      s += win(cx - 38, 80, 32, 22, '#CFE9FF', { cross: false });
+      [-32, -24, -16].forEach(function (dx) { s += L(cx + dx, 84, cx + dx, 98, 1.2, '#4C8FD9', 'opacity=".75"'); });
+      s += L(cx - 36, 88, cx - 8, 88, 1.2, '#4C8FD9', 'opacity=".75"') + L(cx - 36, 93, cx - 8, 93, 1.2, '#4C8FD9', 'opacity=".75"');
+      s += C(cx - 26, 91, 4, 'none', 1.4, 'stroke="#4C8FD9" opacity=".85"');
+      s += door(cx + 10, 84, 22, 28, '#E9E2FF');
+      s += R(cx + 6, base, 30, 6, '#EFE3CC', 1.5, 2.4);
+      // 门外画架蓝图
+      s += L(cx + 68, 118, cx + 64, 92, 2.2) + L(cx + 84, 118, cx + 86, 92, 2.2);
+      s += R(cx + 60, 86, 28, 20, '#BFE0FF', 1.6, 2.4);
+      s += L(cx + 64, 91, cx + 84, 91, 1.2, '#4C8FD9', 'opacity=".8"') + L(cx + 64, 96, cx + 84, 96, 1.2, '#4C8FD9', 'opacity=".8"') + L(cx + 64, 101, cx + 76, 101, 1.2, '#4C8FD9', 'opacity=".8"');
+      return s;
+    }
+    function bLogistics(cx, base) {
+      var s = '';
+      s += R(cx - 46, 62, 92, 50, '#E3EEF9', 3, 3.2);
+      s += R(cx - 50, 58, 100, 8, '#F59E4C', 2, 3);
+      s += P('M' + (cx - 44) + ' 58L' + (cx - 32) + ' 38L' + (cx - 20) + ' 58Z', '#F59E4C', 3);
+      s += P('M' + (cx - 14) + ' 58L' + (cx - 2) + ' 38L' + (cx + 10) + ' 58Z', '#F59E4C', 3);
+      s += P('M' + (cx + 16) + ' 58L' + (cx + 28) + ' 38L' + (cx + 40) + ' 58Z', '#F59E4C', 3);
+      s += board(cx, 68, '🚁', '物流站');
+      s += win(cx - 38, 78, 15, 14, '#CFE9FF', { sw: 2.2 });
+      s += win(cx + 28, 78, 12, 14, '#CFE9FF', { sw: 2.2 });
+      s += R(cx - 20, 78, 38, 34, '#C7D3E6', 2, 2.8);
+      for (var y = 84; y <= 108; y += 5) s += L(cx - 17, y, cx + 15, y, 1.6, I, 'opacity=".38"');
+      s += R(cx - 20, 76, 38, 5, '#AFBED6', 1.4, 2.4);
+      s += R(cx - 28, base, 54, 6, '#EFE3CC', 1.5, 2.4);
+      s += R(cx - 44, 97, 18, 15, '#F2C14E', 1.6, 2.2) + L(cx - 35, 97, cx - 35, 112, 1.6, I, 'opacity=".35"');
+      s += R(cx - 41, 92, 13, 10, '#F7A96B', 1.6, 2.2);
+      s += R(cx + 26, 98, 16, 14, '#BFE0FF', 1.6, 2.2) + L(cx + 34, 98, cx + 34, 112, 1.6, I, 'opacity=".35"');
+      return s;
+    }
+    function bPolice(cx, base) {
+      var s = '';
+      s += R(cx - 44, 252, 88, 66, '#E9F1FF', 3, 3.2);
+      s += gable(cx, 226, cx - 52, cx + 52, 254, '#4E8FD6', 3.2);
+      s += C(cx, 243, 7.5, '#FFD23F', 2) + star(cx, 244, 5.2, 2.3, I);
+      s += R(cx - 50, 254, 100, 7, '#FFF6E4', 1.5, 2.6);
+      s += board(cx, 269, '👮', '警署');
+      [cx - 38, cx + 38].forEach(function (px) {
+        s += R(px - 4, 277, 8, 41, '#FFFDF7', 1.6, 2.4);
+        s += R(px - 6, 277, 12, 3.6, '#F3E8D2', 1, 2.2);
+        s += R(px - 5.5, 314.5, 11, 3.5, '#F3E8D2', 1, 2.2);
+      });
+      s += win(cx - 28, 285, 12, 20, '#CFE9FF', { sw: 2.2 });
+      s += win(cx + 16, 285, 12, 20, '#CFE9FF', { sw: 2.2 });
+      s += R(cx - 14, 286, 28, 32, '#BFE0FF', 2.4, 2.8);
+      s += L(cx, 286, cx, 318, 2.2) + L(cx - 14, 294, cx + 14, 294, 2);
+      s += L(cx - 4, 302, cx - 4, 308, 2.2, '#FFD23F') + L(cx + 4, 302, cx + 4, 308, 2.2, '#FFD23F');
+      s += C(cx - 22, 280, 3.2, '#5FA8E8', 1.8) + C(cx + 22, 280, 3.2, '#5FA8E8', 1.8);
+      s += R(cx - 22, 318, 44, 4.5, '#F3E8D2', 1.2, 2.2);
+      s += R(cx - 28, 322.5, 56, 4.5, '#F7EDD9', 1.2, 2.2);
+      s += R(cx - 34, 327, 68, 5, '#FAF1DF', 1.2, 2.2);
+      s += bush(cx - 46, 320, 14) + bush(cx + 46, 320, 14);
+      return s;
+    }
+    function bGrocer(cx, base) {
+      var s = '';
+      s += R(cx - 44, 472, 88, 52, '#FFF3D9', 3, 3.2);
+      s += gable(cx, 446, cx - 54, cx + 54, 472, '#F27FA5', 3.2);
+      s += P('M' + (cx - 51) + ' 472H' + (cx + 51), 'none', 3, 'stroke="#FFE1EC"');
+      s += board(cx, 478, '🛒', '杂货铺');
+      // 条纹遮阳篷
+      s += P('M' + (cx - 42) + ' 486H' + (cx + 42) + 'L' + (cx + 48) + ' 498H' + (cx - 48) + 'Z', '#FFFDF7', 2.6);
+      for (var i = 0; i < 6; i += 2) {
+        var t0 = cx - 42 + i * 84 / 6, t1 = cx - 42 + (i + 1) * 84 / 6;
+        var b0 = cx - 48 + i * 96 / 6, b1 = cx - 48 + (i + 1) * 96 / 6;
+        s += P('M' + t0 + ' 487H' + t1 + 'L' + b1 + ' 497H' + b0 + 'Z', '#F0508C', 0);
+      }
+      s += P('M' + (cx - 42) + ' 486H' + (cx + 42) + 'L' + (cx + 48) + ' 498H' + (cx - 48) + 'Z', 'none', 2.6);
+      for (var k = 0; k < 8; k++) s += C(cx - 44 + k * 12.6, 498, 4, k % 2 ? '#F0508C' : '#FFFDF7', 2);
+      // 橱窗 & 货品
+      s += win(cx - 36, 503, 40, 18, '#CFE9FF', { cross: false, sw: 2.6 });
+      s += L(cx - 33, 515, cx + 1, 515, 2, I, 'opacity=".25"');
+      ['#F0508C', '#FF8A3D', '#8FCF7C', '#F2C14E', '#F0508C', '#8FCF7C'].forEach(function (c, i) {
+        s += C(cx - 29 + i * 5.6, 512, 2.3, c, 1.4);
+      });
+      s += door(cx + 16, 500, 22, 24, '#BFE8D2');
+      s += R(cx + 12, 503, 13, 8, '#CFE9FF', 1.2, 1.8);
+      s += R(cx + 10, base, 30, 5, '#EFE3CC', 1.5, 2.4);
+      // 门口果箱
+      s += R(cx - 52, 510, 18, 14, '#E8B97C', 1.6, 2.4);
+      ['#F0508C', '#FF8A3D', '#8FCF7C', '#F0508C'].forEach(function (c, i) { s += C(cx - 47 + i * 4, 509, 2.4, c, 1.4); });
+      s += R(cx - 49, 500, 12, 10, '#E8B97C', 1.4, 2.2) + C(cx - 45, 499, 2.2, '#FF8A3D', 1.2) + C(cx - 40, 499, 2.2, '#8FCF7C', 1.2);
+      return s;
+    }
+    function bStage(cx, base) {
+      var s = '';
+      s += R(cx - 42, 470, 84, 54, '#FFE4D8', 3, 3.2);
+      s += gable(cx, 444, cx - 50, cx + 50, 470, '#F4796B', 3.2);
+      s += P('M' + (cx - 47) + ' 470H' + (cx + 47), 'none', 3, 'stroke="#FFD9CF"');
+      // 霓虹招牌
+      s += R(cx - 42, 470, 84, 15, I, 5, 2.2);
+      s += T(cx - 27, 478, '🎭', 10, '#fff', 'middle', 700, 'font-family="Segoe UI Emoji,Apple Color Emoji,sans-serif"');
+      s += T(cx - 17, 478.1, '酒馆舞台', 9.6, '#FFFFFF', 'start', 900, 'letter-spacing=".04em"');
+      for (var x = cx - 37; x <= cx + 37; x += 8.5) {
+        s += C(x, 472.4, 1.2, '#FFD23F', 0) + C(x, 482.6, 1.2, '#FFD23F', 0);
+      }
+      // 舞台拱门 + 红幕
+      s += P('M' + (cx - 23) + ' 524V498Q' + cx + ' 486 ' + (cx + 23) + ' 498V524Z', '#2F2B45', 2.8);
+      s += P('M' + (cx - 22) + ' 497H' + (cx - 6) + 'Q' + (cx - 8) + ' 510 ' + (cx - 16) + ' 516V523H' + (cx - 22) + 'Z', '#E5484D', 2);
+      s += P('M' + (cx + 22) + ' 497H' + (cx + 6) + 'Q' + (cx + 8) + ' 510 ' + (cx + 16) + ' 516V523H' + (cx + 22) + 'Z', '#E5484D', 2);
+      s += L(cx - 10, 521, cx - 10, 508, 1.8, '#FFD23F') + L(cx + 10, 521, cx + 10, 508, 1.8, '#FFD23F');
+      s += L(cx, 522, cx, 512, 2.2) + C(cx, 510.4, 2.4, '#D9DEE8', 1.6);
+      // 海报
+      s += R(cx - 38, 495, 12, 18, '#FFF6E4', 1.8, 2.2) + T(cx - 32, 504, '♪', 10, I, 'middle', 900);
+      s += R(cx + 26, 495, 12, 18, '#FFF6E4', 1.8, 2.2) + T(cx + 32, 504, '★', 9, I, 'middle', 800);
+      s += R(cx - 16, base, 32, 5, '#EFE3CC', 1.5, 2.4);
+      return s;
+    }
+    function bVisitor(cx, base) {
+      var s = '';
+      s += R(cx - 42, 474, 84, 50, '#E6F6EC', 3, 3.2);
+      s += gable(cx, 448, cx - 50, cx + 50, 474, '#5FA8E8', 3.2);
+      s += P('M' + (cx - 47) + ' 475H' + (cx + 47), 'none', 3, 'stroke="#D6EBFF"');
+      s += board(cx, 481, '🧳', '游客中心');
+      s += L(cx, 448, cx, 430, 2.4) + P('M' + cx + ' 430L' + (cx + 15) + ' 434.5L' + cx + ' 439Z', '#FFD23F', 1.8);
+      s += win(cx - 31, 496, 28, 20, '#CFE9FF', { cross: false, sw: 2.6 });
+      s += C(cx - 17, 506, 6.4, '#2E9BEF', 1.8) + T(cx - 17, 506.7, 'i', 9.5, '#FFFFFF', 'middle', 900);
+      s += door(cx + 12, 498, 20, 26, '#BFE0FF');
+      s += R(cx + 8, base, 28, 5, '#EFE3CC', 1.5, 2.4);
+      // 门口地图告示牌
+      s += L(cx - 60, 528, cx - 58, 514, 2.2) + L(cx - 46, 528, cx - 48, 514, 2.2);
+      s += R(cx - 62, 493, 20, 20, '#FFF6E4', 1.8, 2.4);
+      s += C(cx - 56, 501, 4, '#CDE8B5', 1.2);
+      s += P('M' + (cx - 60) + ' 508Q' + (cx - 53) + ' 504 ' + (cx - 45) + ' 509', 'none', 2, 'stroke="#5FA8E8"');
+      s += C(cx - 49, 498, 2, '#F0508C', 1.2) + L(cx - 49, 498, cx - 49, 502, 1.2, '#F0508C');
+      // 窗下花箱
+      s += R(cx - 31, 518, 28, 5, '#D9A066', 1.2, 1.8);
+      ['#F0508C', '#FFD23F', '#FFFFFF', '#F0508C', '#FFD23F'].forEach(function (c, i) { s += C(cx - 27.5 + i * 5.4, 517, 1.6, c, 1); });
+      return s;
+    }
+    function bShepherd(cx, base) {
+      var s = '';
+      function fence(x1, x2, y) {
+        var f = '';
+        for (var x = x1; x <= x2; x += 9) f += R(x - 1.5, y - 22, 3, 23, '#FFFDF7', 1, 1.8);
+        f += L(x1, y - 16.5, x2, y - 16.5, 2.8) + L(x1, y - 16.5, x2, y - 16.5, 1.5, '#FFFDF7');
+        f += L(x1, y - 7, x2, y - 7, 2.8) + L(x1, y - 7, x2, y - 7, 1.5, '#FFFDF7');
+        return '<g>' + f + '</g>';
+      }
+      s += fence(cx - 68, cx - 34, base + 1);
+      s += fence(cx + 34, cx + 72, base + 1);
+      s += R(cx - 34, 474, 68, 50, '#F0654F', 2.4, 3.2);
+      s += P('M' + (cx - 42) + ' 476L' + (cx - 28) + ' 452L' + cx + ' 440L' + (cx + 28) + ' 452L' + (cx + 42) + ' 476Z', '#C9473E', 3.2);
+      s += P('M' + (cx - 36) + ' 471L' + (cx - 23) + ' 453L' + (cx + 23) + ' 453L' + (cx + 36) + ' 471', 'none', 1.8, 'stroke="#FFD9CF" opacity=".55"');
+      s += R(cx - 9, 456, 18, 15, '#FFF6E4', 1.6, 2.2);
+      s += L(cx - 9, 456, cx + 9, 471, 1.6, I, 'opacity=".45"') + L(cx + 9, 456, cx - 9, 471, 1.6, I, 'opacity=".45"');
+      s += board(cx, 481.5, '🐑', '羊圈');
+      s += R(cx - 20, 492, 40, 32, '#FFFDF7', 2, 3);
+      s += L(cx - 20, 492, cx + 20, 524, 2.2, I, 'opacity=".62"') + L(cx + 20, 492, cx - 20, 524, 2.2, I, 'opacity=".62"');
+      s += L(cx, 492, cx, 524, 2.4);
+      s += sheep(cx - 52, 516, 0.95, -1);
+      s += sheep(cx + 50, 517, 0.95, 1);
+      s += R(cx + 66, 514, 16, 11, '#F2C14E', 2, 2.2);
+      s += L(cx + 71, 514, cx + 71, 525, 1.4, I, 'opacity=".4"') + L(cx + 77, 514, cx + 77, 525, 1.4, I, 'opacity=".4"');
+      return s;
+    }
+
+    add(bRepair(NODES.repair.px, NODES.repair.py));
+    add(bLibrary(NODES.library.px, NODES.library.py));
+    add(bPlanning(NODES.planning.px, NODES.planning.py));
+    add(bLogistics(NODES.logistics.px, NODES.logistics.py));
+    add(bPolice(NODES.police.px, NODES.police.py));
+    add(bShepherd(NODES.shepherd.px, NODES.shepherd.py));
+    add(bVisitor(NODES.visitor.px, NODES.visitor.py));
+    add(bStage(NODES.stage.px, NODES.stage.py));
+    add(bGrocer(NODES.grocer.px, NODES.grocer.py));
+
+    document.getElementById('town').innerHTML = o.join('');
+  })();
+
+  function place(el, x, y) { el.style.left = (x / 960 * 100) + '%'; el.style.top = (y / 540 * 100) + '%'; }
+
+  RES.forEach(function (r) {
+    var el = document.createElement('div');
+    el.className = 'tk' + (r.officer ? ' officer' : '');
+    el.id = 'tk-' + r.id;
+    el.dataset.id = r.id;
+    el.innerHTML = '<div class="bub"></div><div class="face">' + r.emoji + '</div><div class="flag" style="display:none"></div><div class="emote"></div><div class="nm">' + esc(r.short || r.name) + '</div>';
+    var hspot = r.officer ? null : SPOTS[r.home || r.node];
+    var p = r.officer ? S.officer : (hspot ? { x: hspot.x, y: hspot.y } : { x: 0, y: 0 });
+    place(el, p.x, p.y);
+    r.el = el;
+    layer.appendChild(el);
+  });
+
+  var MT = document.createElement('div');
+  MT.className = 'tk monster';
+  MT.id = 'tk-monster';
+  MT.innerHTML = '<div class="bub"></div><div class="fshadow"></div><canvas id="mc" width="120" height="120"></canvas><div class="jailmark">🔒</div><div class="nm">捣蛋鬼</div>';
+  place(MT, S.monster.x, S.monster.y);
+  layer.appendChild(MT);
+
+  /* ================= 说话气泡 & 粒子 ================= */
+  function say(id, text, dur) {
+    var tk = id === 'monster' ? MT : document.getElementById('tk-' + id);
+    if (!tk) return;
+    var b = tk.querySelector('.bub');
+    if (!b) return;
+    b.textContent = text;
+    // 靠近左右画框边缘时，气泡向内侧展开，避免被地图边框裁掉
+    var bx = 450;
+    if (id === 'monster') bx = S.monster.x;
+    else if (BY[id]) bx = BY[id].officer ? S.officer.x : spotOf(BY[id]).x;
+    b.classList.toggle('l', bx < 150);
+    b.classList.toggle('r', bx > 790);
+    b.classList.add('show');
+    if (b._t) clearTimeout(b._t);
+    // 让捣蛋鬼的气泡抬高一层，避免和紧邻居民的气泡叠在一起
+    var mb = MT.querySelector('.bub');
+    var lift = (S.monster.y > 300 ? 46 : 28) + 'px';
+    if (id === 'monster') {
+      var involved = false;
+      var others = layer.querySelectorAll('.tk:not(.monster) .bub.show');
+      for (var i = 0; i < others.length; i++) involved = true;
+      b.classList.toggle('up', involved);
+      b.style.marginBottom = involved ? lift : '';
+    } else if (mb && mb.classList.contains('show')) {
+      mb.classList.add('up');
+      mb.style.marginBottom = lift;
+    }
+    b._t = setTimeout(function () {
+      b.classList.remove('show'); b.classList.remove('up'); b.classList.remove('l'); b.classList.remove('r'); b.style.marginBottom = '';
+      if (id !== 'monster' && mb) { mb.classList.remove('up'); mb.classList.remove('l'); mb.classList.remove('r'); mb.style.marginBottom = ''; }
+    }, dur || 3600);
+  }
+  function fx(emoji, n, x, y) {
+    for (var i = 0; i < n; i++) {
+      (function (i) {
+        var s = document.createElement('span');
+        s.className = 'fx';
+        s.textContent = emoji;
+        var a = rnd() * Math.PI * 2, d = 24 + rnd() * 40;
+        s.style.left = (x / 960 * 100) + '%';
+        s.style.top = (y / 540 * 100) + '%';
+        s.style.setProperty('--dx', (Math.cos(a) * d).toFixed(1) + 'px');
+        s.style.setProperty('--dy', (Math.sin(a) * d - 16).toFixed(1) + 'px');
+        s.style.animationDelay = (i * 0.035) + 's';
+        layer.appendChild(s);
+        setTimeout(function () { s.remove(); }, 1150);
+      })(i);
+    }
+  }
+  /* ---- 撒糖果特效（参考 v2.6：冲击波爆点 + 糖果雨抛撒 + 落地停留 6 秒；只读演示无需点击） ---- */
+  var CANDY_ICONS = ['🍬', '🍭', '🍫', '🍩', '🧁', '🍪', '🎃', '✨'];
+  var CANDY_COLS = ['#ff5a5f', '#ffd23f', '#38bdf8', '#a855f7', '#2ecc71', '#ff8ac4'];
+  var CANDY_IC = ['#ff5a5f', '#ffd23f', '#38bdf8', '#a855f7', '#2ecc71', '#ff8ac4'];
+  var CFX = { timers: [], seq: 0 };
+
+  function candyScale() {
+    var mb = $('#mapbox');
+    return (mb && mb.clientWidth) ? Math.max(0.5, mb.clientWidth / 960) : 1;
+  }
+  function candyLater(fn, ms) {
+    CFX.timers.push(setTimeout(fn, ms));
+  }
+  function candySpark(x, y, delay, col, size) {
+    var s = document.createElement('i');
+    s.className = 'cspark';
+    s.style.left = (x / 960 * 100) + '%';
+    s.style.top = (y / 540 * 100) + '%';
+    s.style.setProperty('--c', col || '#ffd23f');
+    s.style.setProperty('--sz', (size || 12) + 'px');
+    s.style.animation = 'cspark .78s ease-out ' + (delay || 0) + 'ms both';
+    layer.appendChild(s);
+    candyLater(function () { s.remove(); }, 1000 + (delay || 0));
+  }
+  function candyToast(html) {
+    var mb = $('#mapbox');
+    if (!mb) return;
+    var box = $('#fxToast');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'fxToast';
+      box.className = 'fxtoast';
+      mb.appendChild(box);
+    }
+    box.innerHTML = html;
+    box.classList.remove('show');
+    void box.offsetWidth;
+    box.classList.add('show');
+    clearTimeout(box._t);
+    box._t = setTimeout(function () { box.classList.remove('show'); }, 2100);
+  }
+  // 冲击波爆点：双层扩散环 + 12 条放射星线 + 中心闪光 + 彩纸碎片
+  function candyBlast(x, y) {
+    var g = document.createElement('div');
+    g.className = 'cblast';
+    g.style.left = (x / 960 * 100) + '%';
+    g.style.top = (y / 540 * 100) + '%';
+    var rays = '';
+    for (var i = 0; i < 12; i++) {
+      rays += '<i class="cray" style="--a:' + (i * 30) + 'deg;--c:' + CANDY_COLS[i % CANDY_COLS.length] + '"></i>';
+    }
+    g.innerHTML = '<i class="cflash"></i><i class="cring"></i><i class="cring r2"></i>' + rays;
+    layer.appendChild(g);
+    // 彩纸碎片（对应 v2.6 addBlast 的 18 片）
+    var sc = candyScale();
+    for (var k = 0; k < 14; k++) {
+      var a = k * Math.PI * 2 / 14 + rnd() * 0.5;
+      var d = (48 + rnd() * 62) * sc;
+      var cf = document.createElement('i');
+      cf.className = 'cconf';
+      cf.style.left = (x / 960 * 100) + '%';
+      cf.style.top = (y / 540 * 100) + '%';
+      cf.style.setProperty('--dx', (Math.cos(a) * d).toFixed(1) + 'px');
+      cf.style.setProperty('--dy', (Math.sin(a) * d + 28 * sc).toFixed(1) + 'px');
+      cf.style.setProperty('--r', (rnd() * 720 - 360).toFixed(0) + 'deg');
+      cf.style.setProperty('--c', CANDY_COLS[k % CANDY_COLS.length]);
+      cf.style.animationDelay = (k * 12) + 'ms';
+      layer.appendChild(cf);
+      candyLater(function () { cf.remove(); }, 1500);
+    }
+    for (var j = 0; j < 5; j++) {
+      candySpark(x + (rnd() * 2 - 1) * 36, y + (rnd() * 2 - 1) * 28, 70 + j * 80, '#ffd23f', 12 + rnd() * 7);
+    }
+    candyLater(function () { g.remove(); }, 1400);
+  }
+  // 抛撒：每颗糖果走抛物线（上抛 → 峰值 → 落地弹一下），落地后停留约 6 秒再淡出
+  function candyToss(x, y, n) {
+    var sc = candyScale();
+    for (var i = 0; i < n; i++) {
+      (function (i) {
+        var el = document.createElement('span');
+        el.className = 'cf';
+        var icon = CANDY_ICONS[Math.floor(rnd() * CANDY_ICONS.length)];
+        if (icon === '✨' && rnd() < 0.45) icon = '🍬';
+        var side = rnd() < 0.5 ? -1 : 1;
+        var landX = side * (30 + Math.pow(rnd(), 0.72) * 205);
+        var peak = 44 + rnd() * 58;
+        var landY = 8 + rnd() * 64;
+        var ft = 0.62 + rnd() * 0.5;
+        var dl = Math.round(i * 26 + rnd() * 70);
+        el.style.left = (x / 960 * 100) + '%';
+        el.style.top = (y / 540 * 100) + '%';
+        el.style.setProperty('--dx', (landX * sc).toFixed(1) + 'px');
+        el.style.setProperty('--dy', (landY * sc).toFixed(1) + 'px');
+        el.style.setProperty('--mx', (landX * sc * (0.4 + rnd() * 0.12)).toFixed(1) + 'px');
+        el.style.setProperty('--my', (-peak * sc).toFixed(1) + 'px');
+        el.style.setProperty('--rot', (side * (200 + rnd() * 520)).toFixed(0) + 'deg');
+        el.style.setProperty('--ft', ft.toFixed(2) + 's');
+        el.style.setProperty('--dl', dl + 'ms');
+        el.style.setProperty('--ic', (17 + Math.floor(rnd() * 5)) + 'px');
+        el.innerHTML = '<span class="ci">' + icon + '</span>';
+        layer.appendChild(el);
+        var landAt = dl + ft * 1000;
+        // 落地闪光 + 淡出后移除
+        if (i % 2 === 0) {
+          candyLater(function () {
+            candySpark(x + landX, y + landY, 0, CANDY_IC[i % CANDY_IC.length], 11 + rnd() * 5);
+          }, landAt);
+        }
+        candyLater(function () { el.remove(); }, landAt + 5900);
+      })(i);
+    }
+  }
+  // 完整撒糖演出：爆点 + 首发 13 颗 + 5 波持续糖雨（共 22 颗）+ 顶部提示
+  function candyShower(x, y, total) {
+    total = total || 22;
+    candyBlast(x, y - 16);
+    var first = Math.ceil(total * 0.59);   // 13
+    candyToss(x, y, first);
+    var left = total - first, waves = 5, per = Math.max(1, Math.ceil(left / waves));
+    for (var w = 0; w < waves; w++) {
+      (function (w) {
+        candyLater(function () {
+          var n = Math.min(per, left - w * per);
+          if (n <= 0) return;
+          candyToss(x + (rnd() * 2 - 1) * 20, y - 20 - rnd() * 26, n);
+        }, 170 + w * 240);
+      })(w);
+    }
+    candyToast('🍬 <b>撒糖！</b>' + total + ' 颗糖果喷撒落地 · 范围内居民好感 +1');
+  }
+  function clearCandyFX() {
+    CFX.timers.forEach(function (t) { clearTimeout(t); });
+    CFX.timers = [];
+    layer.querySelectorAll('.cf,.cblast,.cconf,.cspark').forEach(function (n) { n.remove(); });
+    var box = $('#fxToast');
+    if (box) { box.classList.remove('show'); box.innerHTML = ''; }
+  }
+
+  function addTree(x, y) {
+    var t = document.createElement('div');
+    t.className = 'tree';
+    t.textContent = '🎄';
+    t.style.left = (x / 960 * 100) + '%';
+    t.style.top = (y / 540 * 100) + '%';
+    layer.appendChild(t);
+    var all = layer.querySelectorAll('.tree');
+    if (all.length > 5) all[0].remove();
+  }
+
+  /* ================= 日志 ================= */
+  var KIND_LABEL = { mood: '情绪', item: '物质', alarm: '报警', chase: '机制', good: '化解', sys: '系统' };
+  function log(o) {
+    S.seq++;
+    S.logCount++;
+    var el = document.createElement('div');
+    el.className = 'le ' + o.kind;
+    if (o.kind === 'sys') {
+      el.innerHTML = '<div class="lh"><span class="ltime">' + esc(fullTime(S.step)) + '</span><span>' + o.text + '</span></div>';
+    } else {
+      var rows = '';
+      if (o.cond) rows += '<dt>条件</dt><dd>' + o.cond + '</dd>';
+      if (o.act) rows += '<dt>做什么</dt><dd>' + o.act + '</dd>';
+      if (o.say) rows += '<dt>说什么</dt><dd class="q">' + o.say + '</dd>';
+      if (o.res) rows += '<dt>结果</dt><dd>' + o.res + '</dd>';
+      el.innerHTML = '<div class="lh"><span class="ltime">' + esc(fullTime(S.step)) + '</span><span class="lt">' + esc(o.tag) + '</span>' + (o.who ? '<span class="lwho">' + esc(o.who) + '</span>' : '') + '</div><dl>' + rows + '</dl>';
+    }
+    var box = $('#log');
+    box.insertBefore(el, box.firstChild);
+    while (box.children.length > 60) box.removeChild(box.lastChild);
+    $('#logCount').textContent = '共 ' + S.logCount + ' 条';
+  }
+  function miniLog(text) { log({ kind: 'sys', text: text }); }
+
+  /* ================= 立绘（8 套循环动画 · 按动作切换 + 沿路网滑动） ================= */
+  var ANIM_META = {
+    lollipop:        { name: '舔棒棒糖·滑行',   fps: 12 },
+    skate_party:     { name: '滑板·礼炮巡游',   fps: 12 },
+    donut:           { name: '甜甜圈·蹦床弹跳', fps: 12 },
+    balloon:         { name: '热气球·升空摇摆', fps: 12 },
+    trick_or_treat:  { name: '万圣讨糖·蹦跳',   fps: 12 },
+    unicycle:        { name: '独轮车·摇摆平衡', fps: 12 },
+    halloween_skate: { name: '万圣夜·月光滑板', fps: 12 },
+    jetpack:         { name: '喷气背包·冲刺',   fps: 14 }
+  };
+  Object.keys(ANIM_META).forEach(function (k) {
+    var im = new Image();
+    ANIM_META[k].img = null;
+    im.onload = function () { ANIM_META[k].img = im; };
+    im.src = '捣蛋鬼_循环动画/sheets/' + k + '_sheet.png';
+  });
+  var ANIM = { cur: '', frame: 0, last: 0, ovKey: null, ovUntil: 0 };
+  function playAnim(key, ms) {
+    if (!ANIM_META[key]) return;
+    ANIM.ovKey = key;
+    ANIM.ovUntil = performance.now() + (ms || 1600);
+  }
+  function pickAnim(ts) {
+    if (ANIM.ovKey) {
+      if (ts < ANIM.ovUntil) return ANIM.ovKey;
+      ANIM.ovKey = null;
+    }
+    if (S.alarm && S.alarm.phase === 'S5') return 'jetpack';
+    if (WALK.on) return WALK.mode === 'fly' ? 'balloon' : 'skate_party';
+    return 'lollipop';
+  }
+
+  /* ---- 路网移动：普通行走（沿 8 条路）/ 起飞（跨街区直飞） ---- */
+  var FLY_MIN = 430;   // 路网步行距离超过 430px（约 3.6 格）就切热气球飞行
+  var FLY_MUL = 1.35;                  // P75 热气球飞行速度倍率（= 快速起飞 ×1.35）
+  var FLY_SPEED = Math.round(170 * FLY_MUL * 100) / 100;   // P75 热气球飞行速度 = 229.5 px/s
+  var FLY_SEC = 3;                     // P76 热气球飞行 / 爆发持续 3 秒
+  var WEEK_STEPS = 168;                // P77 每周步数 = 7 日 × 24 步
+  var FLY_CD = 42;                     // P78 飞行后冷却 42 步
+  var FLY_WEEK_MAX = 4;                // P79 每周飞行上限 = 168 ÷ 42 = 4 次
+  var WALK = { on: false, pts: [], len: 0, dur: 500, t0: 0, x: 440, y: 138, face: 1, tx: 440, ty: 138, mode: 'walk', roads: [], k: 0 };
+
+  function pathLen(pts, x0, y0) {
+    var len = 0, px = x0, py = y0;
+    for (var i = 0; i < pts.length; i++) { len += Math.hypot(pts[i].x - px, pts[i].y - py); px = pts[i].x; py = pts[i].y; }
+    return len;
+  }
+  function syncMonsterVisual(x, y) {
+    WALK.on = false; WALK.x = x; WALK.y = y; WALK.tx = x; WALK.ty = y; WALK.t0 = 0; WALK.mode = 'walk'; WALK.roads = []; WALK.k = 0;
+    if (MT) { MT.classList.remove('flying'); MT.style.setProperty('--lift', 0); }
+    place(MT, x, y);
+  }
+  // 热气球飞行配额：每周 4 次、每次后冷却 42 步（168 ÷ 42 = 4）
+  function canFly() { return S.flyUsed < FLY_WEEK_MAX && S.flyCd <= 0; }
+  function flyBlockReason() {
+    if (S.flyUsed >= FLY_WEEK_MAX) return '本周热气球飞行 ' + S.flyUsed + '/' + FLY_WEEK_MAX + ' 已用完';
+    if (S.flyCd > 0) return '热气球冷却中（剩 ' + S.flyCd + ' 步）';
+    return '';
+  }
+  function startWalk(tx, ty, options) {
+    options = options || {};
+    var mode = options.mode || 'walk', pts;
+    if (mode === 'fly') {
+      pts = [{ x: WALK.x, y: WALK.y }, { x: tx, y: ty }];
+    } else {
+      pts = [{ x: WALK.x, y: WALK.y }];
+      (options.route || []).forEach(function (pt) { pts.push({ x: pt.x, y: pt.y }); });
+      pts.push({ x: tx, y: ty });
+    }
+    var len = pathLen(pts, WALK.x, WALK.y);
+    if (len < 2) { syncMonsterVisual(tx, ty); return; }
+    WALK.pts = pts; WALK.len = len; WALK.tx = tx; WALK.ty = ty; WALK.t0 = 0;
+    WALK.mode = mode; WALK.roads = options.roads ? options.roads.slice() : [];
+    WALK.dur = mode === 'fly' ? clamp(len / (0.24 * FLY_MUL), 900, 1700) : clamp(len / 0.24, 700, 2100);
+    WALK.on = true; WALK.k = 0;
+    if (MT) MT.classList.toggle('flying', mode === 'fly');
+    if (mode === 'fly') FXX.jetBurst(WALK.pts[0].x, WALK.pts[0].y + 8);
+    else FXX.dust(WALK.pts[0].x, WALK.pts[0].y + 18, true);
+  }
+  function walkAt(d) {
+    var acc = 0;
+    for (var i = 1; i < WALK.pts.length; i++) {
+      var a = WALK.pts[i - 1], b = WALK.pts[i];
+      var seg = Math.hypot(b.x - a.x, b.y - a.y);
+      if (d <= acc + seg || i === WALK.pts.length - 1) {
+        var t = seg > 0 ? clamp((d - acc) / seg, 0, 1) : 1;
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      }
+      acc += seg;
+    }
+    return { x: WALK.tx, y: WALK.ty };
+  }
+  function polyAt(pts, d) {
+    var acc = 0;
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i];
+      var seg = Math.hypot(b.x - a.x, b.y - a.y);
+      if (d <= acc + seg || i === pts.length - 1) {
+        var t = seg > 0 ? clamp((d - acc) / seg, 0, 1) : 1;
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      }
+      acc += seg;
+    }
+    return pts[pts.length - 1] || { x: 0, y: 0 };
+  }
+
+  var mctx = $('#mc').getContext('2d');
+  function spriteLoop(ts) {
+    requestAnimationFrame(spriteLoop);
+    FXX.loop(ts);
+    // 1) 捣蛋鬼：沿路网行走 / 起飞直飞（带抬升与地面影子）
+    if (WALK.on) {
+      if (!WALK.t0) WALK.t0 = ts;
+      var k = clamp((ts - WALK.t0) / WALK.dur, 0, 1);
+      var pos = WALK.mode === 'fly'
+        ? { x: WALK.pts[0].x + (WALK.pts[1].x - WALK.pts[0].x) * k, y: WALK.pts[0].y + (WALK.pts[1].y - WALK.pts[0].y) * k }
+        : polyAt(WALK.pts, k * WALK.len);
+      var pvx = WALK.x;
+      WALK.x = pos.x; WALK.y = pos.y; WALK.k = k;
+      if (Math.abs(pos.x - pvx) > 0.02) WALK.face = pos.x > pvx ? 1 : -1;
+      place(MT, WALK.x, WALK.y);
+      if (WALK.mode === 'fly') {
+        var lift = 14 + Math.sin(Math.PI * k) * 30;
+        MT.style.setProperty('--lift', lift.toFixed(1));
+      }
+      if (k >= 1) {
+        WALK.on = false; WALK.x = WALK.tx; WALK.y = WALK.ty; place(MT, WALK.x, WALK.y);
+        FXX.dust(WALK.x, WALK.y + 18, true);
+        if (WALK.mode === 'fly') { MT.classList.remove('flying'); MT.style.setProperty('--lift', 0); }
+      }
+    }
+    // 2) 镇民闲逛：沿路网在停留点之间走动
+    RESIDENTS.forEach(function (r) {
+      var w = r.walk;
+      if (!w) { if (r.el) place(r.el, r.visX, r.visY); return; }
+      if (!w.t0) w.t0 = ts;
+      var kk = clamp((ts - w.t0) / w.dur, 0, 1);
+      var pp = polyAt(w.pts, kk * w.len);
+      r.visX = pp.x; r.visY = pp.y;
+      if (r.el) place(r.el, pp.x, pp.y);
+      if (kk >= 1) {
+        r.walk = null;
+        if (r.el) { place(r.el, r.visX, r.visY); r.el.classList.remove('walking'); }
+      }
+    });
+    // 3) 按当前动作切换循环动画
+    var key = pickAnim(ts);
+    var meta = ANIM_META[key];
+    if (ANIM.cur !== key) {
+      ANIM.cur = key; ANIM.frame = 0; ANIM.last = ts;
+      var lb = $('#animName');
+      if (lb) lb.innerHTML = '🎬 <b>' + meta.name + '</b>';
+    }
+    if (!meta.img) return;
+    if (!ANIM.last) ANIM.last = ts;
+    var step = 1000 / meta.fps;
+    if (ts - ANIM.last >= step) {
+      var adv = Math.max(1, Math.floor((ts - ANIM.last) / step));
+      ANIM.last += adv * step;
+      ANIM.frame = (ANIM.frame + adv) % 16;
+    }
+    var col = ANIM.frame % 4, row = Math.floor(ANIM.frame / 4);
+    mctx.save();
+    mctx.clearRect(0, 0, 120, 120);
+    if (WALK.face < 0) { mctx.translate(120, 0); mctx.scale(-1, 1); }
+    mctx.drawImage(meta.img, col * 480, row * 480, 480, 480, 0, 0, 120, 120);
+    mctx.restore();
+  }
+  requestAnimationFrame(spriteLoop);
+
+  /* ================= 位置 & 显示 ================= */
+  function homeOf(r) { return r.home || r.node; }
+  function spotOf(r) { return SPOTS[r.spot] || SPOTS[homeOf(r)]; }
+  function resIndex(r) { return Math.max(0, RESIDENTS.indexOf(r)); }
+  function residentVisualXY(r) {
+    var sp = spotOf(r);
+    var jx = (r.spot === homeOf(r)) ? 0 : ((resIndex(r) % 3) - 1) * 16;
+    return { x: sp.x + jx, y: sp.y };
+  }
+  function isNear(r) { return S.monster.spot === r.spot; }
+  function placeResident(r) {
+    if (!r.el) return;
+    var p = residentVisualXY(r);
+    r.visX = p.x; r.visY = p.y; r.walk = null;
+    r.el.classList.remove('walking');
+    place(r.el, p.x, p.y);
+  }
+  function standPos(res) {
+    var sp = spotOf(res);
+    var dir = sp.dir || 1;
+    return { x: sp.x + 46 * dir, y: sp.y };
+  }
+  // 估算：从捣蛋鬼当前位置到目标居民所在停留点的路网路线 / 是否起飞
+  function walkLenTo(res) {
+    var from = S.monster.spot || 'gate';
+    var route = (from === res.spot) ? loopRoute(from) : roadRoute(from, res.spot);
+    var p = standPos(res);
+    var first = route.pts[0] || { x: p.x, y: p.y };
+    var last = route.pts[route.pts.length - 1] || first;
+    var wl = route.len + Math.hypot(first.x - S.monster.x, first.y - S.monster.y) + Math.hypot(p.x - last.x, p.y - last.y);
+    var wantFly = wl > FLY_MIN;
+    var flyOk = wantFly && canFly();
+    return { route: route, len: wl, fly: flyOk, wantFly: wantFly, flyBlocked: wantFly && !flyOk, from: from };
+  }
+  function moveMonsterTo(res) {
+    var p = standPos(res);
+    var plan = walkLenTo(res);
+    if (plan.fly) { S.flyUsed++; S.flyCd = FLY_CD; }   // 热气球每飞一次：扣 1 次周额度 + 42 步冷却
+    S.monster.node = res.spot;
+    S.monster.spot = res.spot;
+    S.monster.x = p.x; S.monster.y = p.y;   // 逻辑终点立即生效；立绘沿路网走过去 / 起飞飞过去
+    startWalk(p.x, p.y, { mode: plan.fly ? 'fly' : 'walk', route: plan.route.pts, roads: plan.route.roads });
+    return plan;
+  }
+  // 镇民闲逛：S.auto 全自动演算时，每步随机换一个停留点（沿路网走过去）；当前目标不动
+  function roamTick() {
+    if (!S.auto) return;
+    RESIDENTS.forEach(function (r) {
+      if (r.id === S.targetId) return;
+      if (r.dwell > 0) { r.dwell--; return; }
+      var ids = Object.keys(SPOTS).filter(function (k) { return k !== r.spot && k !== 'police'; });
+      if (!ids.length) return;
+      var dest = ids[Math.floor(rnd() * ids.length)];
+      var route = roadRoute(r.spot, dest);
+      var spd = SPOTS[dest];
+      var pts = [{ x: r.visX, y: r.visY }];
+      route.pts.forEach(function (pt) { pts.push({ x: pt.x, y: pt.y }); });
+      var jx = (dest === homeOf(r)) ? 0 : ((resIndex(r) % 3) - 1) * 16;
+      pts.push({ x: spd.x + jx, y: spd.y });
+      var len = pathLen(pts, r.visX, r.visY);
+      r.spot = dest;
+      r.dwell = 1 + Math.floor(rnd() * 2);
+      if (len < 2) { placeResident(r); return; }
+      r.walk = { pts: pts, len: len, dur: clamp(len / 0.20, 900, 2800), t0: 0 };
+      if (r.el) r.el.classList.add('walking');
+    });
+  }
+  function monsterToJail() {
+    S.monster.spot = null;
+    S.monster.x = JAIL.x; S.monster.y = JAIL.y;
+    syncMonsterVisual(S.monster.x, S.monster.y);
+    MT.classList.add('jailed');
+    // 被抓后立绘移到警署前院（靠右），同步把正在显示的气泡翻到内侧，避免被画框裁掉
+    var jb = MT.querySelector('.bub');
+    if (jb && jb.classList.contains('show')) {
+      jb.classList.toggle('r', JAIL.x > 790);
+      jb.classList.toggle('l', JAIL.x < 150);
+    }
+  }
+  function monsterFree() {
+    MT.classList.remove('jailed');
+    S.monster.node = null; S.monster.spot = 'gate'; S.monster.x = 440; S.monster.y = 138;
+    syncMonsterVisual(440, 138);
+  }
+  function snapWalk() {
+    if (!WALK.on) return;
+    WALK.on = false; WALK.x = WALK.tx; WALK.y = WALK.ty; WALK.t0 = 0; WALK.k = 1;
+    MT.classList.remove('flying'); MT.style.setProperty('--lift', 0);
+    place(MT, WALK.x, WALK.y);
+  }
+  function officerDuty(on) {
+    var el = document.getElementById('tk-officer');
+    if (el) el.classList.toggle('duty', !!on);
+  }
+  function officerChase(res) {
+    // S5 锁定：执法者贴到捣蛋鬼身后 1.5 格（180px），背对报警人一侧
+    var n = spotOf(res);
+    var dx = S.monster.x - n.x, dy = S.monster.y - n.y;
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    var ox = clamp(S.monster.x + dx / len * 180, 64, 896);
+    var oy = clamp(S.monster.y + dy / len * 180, 60, 500);
+    S.officer.x = ox; S.officer.y = oy;
+    place(document.getElementById('tk-officer'), ox, oy);
+    officerDuty(true);
+  }
+  function officerHome() {
+    S.officer.x = 824; S.officer.y = 282;
+    place(document.getElementById('tk-officer'), 824, 282);
+    officerDuty(false);
+  }
+
+  /* ================= 渲染 ================= */
+  function flagsOf(id) {
+    var f = [];
+    if (S.alarm && S.alarm.rid === id) f.push('alarm');
+    if (S.record[id] > 0) f.push('record');
+    if (S.stagnate[id] > 0) f.push('stagnate');
+    return f;
+  }
+  function render() {
+    var h = hourOf(S.step);
+    $('#clk').textContent = fullTime(S.step);
+    $('#clkSub').textContent = '第 ' + S.step + ' 步 · 1 步 = 1 小时 · ' + (S.alarm ? '报警处理中' : (S.jail > 0 ? '捣蛋鬼在押' : '小镇平静'));
+
+    // 目标选择器
+    var ro = '';
+    RES.forEach(function (r) {
+      var t = tierOf(r.aff);
+      var fl = flagsOf(r.id);
+      var away = !r.officer && r.spot && r.spot !== homeOf(r);
+      ro += '<div class="rc' + (r.id === S.targetId ? ' sel' : '') + (fl.indexOf('alarm') >= 0 ? ' alarm' : '') + '" title="' + esc(r.name) + ' · 现在在 ' + esc(spotOf(r).name) + '">' +
+        '<span class="rc-e">' + r.emoji + '</span><span class="rc-n">' + esc(r.short || r.name) + (away ? '<span class="pin">📍</span>' : '') + '</span><span class="rc-a">' + r.aff + '</span>' +
+        '<span class="rc-b"><i style="width:' + r.aff + '%;background:' + t.c + '"></i></span>' +
+        (fl.indexOf('alarm') >= 0 ? '<em class="rc-al">🚨</em>' : '') + '</div>';
+    });
+    $('#roster').innerHTML = ro;
+
+    // token 状态
+    RES.forEach(function (r) {
+      var el = document.getElementById('tk-' + r.id);
+      if (!el) return;
+      el.classList.toggle('sel', r.id === S.targetId);
+      var flagEl = el.querySelector('.flag');
+      var fl = flagsOf(r.id);
+      if (fl.length) {
+        flagEl.style.display = 'block';
+        flagEl.textContent = fl[0] === 'alarm' ? '🚨' : fl[0] === 'stagnate' ? '💤' : '💢';
+      } else {
+        flagEl.style.display = 'none';
+      }
+      FXX.emote(el, r);
+    });
+
+    renderTarget();
+    renderChase();
+    renderKV();
+    updateRoamLine();
+    FXX.persist();
+  }
+
+  function updateRoamLine() {
+    var box = $('#roamLine');
+    if (!box) return;
+    var away = [], home = 0;
+    RESIDENTS.forEach(function (r) {
+      if (r.spot && r.spot !== homeOf(r)) away.push(r.emoji + esc(r.short || r.name) + '→' + esc(SPOTS[r.spot].name));
+      else home++;
+    });
+    box.innerHTML = '<b>🚶 街头动态</b>' + (away.length ? away.map(function (t) { return '<span>' + t + '</span>'; }).join('') : '<em>镇民这会儿都在各自门口 / 广场</em>') +
+      '<i>在外 ' + away.length + ' 人 · 共 ' + RESIDENTS.length + ' 位居民（另有执法者执勤）</i>';
+  }
+
+  function renderTarget() {
+    var r = BY[S.targetId];
+    var t = tierOf(r.aff);
+    $('#thead').innerHTML = '<div class="face">' + r.emoji + '</div><div class="who"><b>' + esc(r.name) + '</b><span>' + esc(r.slot) + ' · ' + esc(r.job) + ' · 📍' + esc(spotOf(r).name) + '</span></div>' +
+      '<span class="tier" style="background:' + t.c + '">' + t.n + ' ' + r.aff + '</span>';
+    $('#abar').innerHTML = '<i style="width:' + r.aff + '%;background:' + t.c + '"></i><b style="left:20%"></b><b style="left:40%"></b><b style="left:60%"></b><b style="left:80%"></b>';
+
+    var tags = '';
+    if (S.alarm && S.alarm.rid === r.id) tags += '<span class="tg red">🚨 已报警 · 等执法者</span>';
+    if (S.record[r.id] > 0) tags += '<span class="tg orange">💢 被折腾记录 · 剩 ' + S.record[r.id] + ' 步</span>';
+    if (S.trickCd[r.id] > 0) tags += '<span class="tg purple">⏳ 专属恶作剧冷却 · 剩 ' + S.trickCd[r.id] + ' 步</span>';
+    if (S.stagnate[r.id] > 0) tags += '<span class="tg blue">💤 岗位停滞 · 剩 ' + S.stagnate[r.id] + ' 步</span>';
+    if (S.jail > 0) tags += '<span class="tg gray">🔒 捣蛋鬼在押 · 剩 ' + S.jail + ' 步</span>';
+    if (!tags) tags = '<span class="tg gray">状态正常</span>';
+    $('#tags').innerHTML = tags;
+
+    var plan = autoPlan();
+    var an = $('#autoNow');
+    if (an) an.innerHTML = plan.text;
+    $('#acts').innerHTML = conds(r).map(function (c) {
+      return '<div class="act ' + (c.ok ? 'ok' : 'no') + (plan.key === c.key ? ' now' : '') + '">' +
+        '<b>' + c.title + '</b><span>' + c.sub + '</span></div>';
+    }).join('');
+  }
+
+  /* 下一步自动决策预览（只读，直接对应右侧高亮的 act.now） */
+  function autoPlan() {
+    if (S.jail > 0) return { key: '', text: '🔒 关押中：剩 ' + S.jail + ' 步，剩 ≤2 步自动踩喷气背包逃狱' };
+    if (S.alarm) {
+      var ra = BY[S.alarm.rid];
+      if (S.alarm.phase === 'S5') return { key: '', text: '🚨 执法者已锁定：下一步自动从 5 种方式里随机抽 1 种脱身' };
+      return { key: '', text: '🚨 ' + esc(ra.name) + ' 已报警：下一步执法者 1 步内接单、出动并锁定' };
+    }
+    if (S.step === 0) return { key: 'move', text: '自动演算：从镇口出发，沿 8 条路网（远距切热气球飞行）去找第一位镇民' };
+    var res = RESIDENTS[S.focus % RESIDENTS.length];
+    if (res.aff <= 20 && S.arrestCd > 0) {
+      var pick = res;
+      for (var k = 1; k <= RESIDENTS.length; k++) {
+        var j = (S.focus + k) % RESIDENTS.length;
+        if (RESIDENTS[j].aff > 20) { pick = RESIDENTS[j]; break; }
+      }
+      res = pick;
+    }
+    var near = isNear(res);
+    var cd = S.trickCd[res.id] || 0;
+    if (res.aff <= 20 && near) {
+      if (cd === 0) return { key: 'trick', text: '自动演算：' + esc(res.name) + ' 已敌视（≤20）→ 再整蛊一次触发 🚨 报警' };
+      return { key: 'party', text: '自动演算：' + esc(res.name) + ' 已敌视 → 开派对撞枪口触发 🚨 报警' };
+    }
+    if (near && cd === 0) return { key: 'trick', text: '自动演算：对 ' + esc(res.name) + ' 用专属恶作剧（−24）' };
+    if (near) return { key: 'party', text: '自动演算：恶作剧冷却中（剩 ' + cd + ' 步）→ 对 ' + esc(res.name) + ' 开派对压好感' };
+    var spP = spotOf(res);
+    var pvP = walkLenTo(res);
+    var viaP;
+    if (pvP.from === res.spot) viaP = '原地绕一圈';
+    else if (pvP.fly) viaP = '热气球飞行（直飞，本周第 ' + (S.flyUsed + 1) + '/' + FLY_WEEK_MAX + ' 次）';
+    else if (pvP.flyBlocked) viaP = '普通行走（' + flyBlockReason() + ' → 沿 ' + (pvP.route.roads.join(' → ') || '路网') + '）';
+    else viaP = '普通行走（' + (pvP.route.roads.join(' → ') || '路网') + '）';
+    return { key: 'move', text: '自动演算：' + viaP + ' → 去找 ' + esc(res.name) + '（现在在 ' + esc(spP.name) + '）· 路过 −5' };
+  }
+
+  function conds(r) {
+    var jailed = S.jail > 0;
+    var locked = !!S.alarm;
+    var near = isNear(r);
+    var cd = S.trickCd[r.id] || 0;
+    var rec = S.record[r.id] || 0;
+    var busy = jailed || locked;
+    function sub(okText, noText, ok) { return ok ? okText : noText; }
+    var res = [];
+
+    res.push({ key: 'move', title: near ? '再绕一趟（路过 −5）' : '走过去（路过 −5）',
+      sub: busy ? (jailed ? '关押中不可行动' : '报警处理中：先步进或选脱身方式') : (near ? '已在门口 · 绕一圈再回来：1.5 格内 −5' : '消耗 1 步 · 到达后 1.5 格内路过扰动 −5'),
+      ok: !busy });
+
+    var okTrick = !busy && near && cd === 0;
+    res.push({ key: 'trick', title: '专属恶作剧 −24',
+      sub: okTrick ? '✓ 1 格内 · ✓ 冷却就绪 · 用后冷却 24 步' : (busy ? (jailed ? '关押中不可行动' : '报警处理中，暂不可用') : (!near ? '✗ 需在 1 格内（先走过去）' : '✗ 冷却中 · 剩 ' + cd + ' 步')),
+      ok: okTrick });
+
+    var okParty = !busy && near;
+    res.push({ key: 'party', title: '入侵开派对',
+      sub: okParty ? (r.aff >= 60 ? '✓ ≥60：接受 · 好感 +3' : (r.aff >= 21 ? '✓ 21–59：视为打扰 · 好感 −4' : '✓ ≤20：视同被整蛊 → 报警判定')) : (busy ? (jailed ? '关押中不可行动' : '报警处理中，暂不可用') : '✗ 需在 1 格内'),
+      ok: okParty });
+
+    var okCandy = !busy && near && S.counts.candy < 3;
+    res.push({ key: 'candy', title: '撒糖 22 颗（范围内 +1）',
+      sub: busy ? (jailed ? '关押中不可行动' : '报警处理中，暂不可用') : (S.counts.candy >= 3 ? '✗ 今日 3/3 已用完（00:00 重置）' : (!near ? '✗ 1 格内没有居民' : '✓ 今日 ' + S.counts.candy + '/3 · 1 格内居民各 +1')),
+      ok: okCandy });
+
+    var okGift = !busy && near && S.counts.gift < 2;
+    res.push({ key: 'gift', title: '礼包空投（+2 / 空盒 −3）',
+      sub: busy ? (jailed ? '关押中不可行动' : '报警处理中，暂不可用') : (S.counts.gift >= 2 ? '✗ 今日 2/2 已用完' : (!near ? '✗ 需在 1 格内' : '✓ 今日 ' + S.counts.gift + '/2 · 同屏 ' + S.giftsOnMap + '/8 · 1/6 空盒')),
+      ok: okGift });
+
+    var okXmas = !busy && near && S.counts.xmas < 1;
+    res.push({ key: 'xmas', title: '安放圣诞树 +1',
+      sub: busy ? (jailed ? '关押中不可行动' : '报警处理中，暂不可用') : (S.counts.xmas >= 1 ? '✗ 今日 1/1 已用完' : (!near ? '✗ 需在 1 格内' : '✓ 今日 0/1 · 上限 5 棵 · 存 5 日')),
+      ok: okXmas });
+
+    var okSoothe = rec > 0 && !busy;
+    res.push({ key: 'soothe', title: '帮它收拾 +8',
+      sub: busy ? (jailed ? '关押中不可行动' : '报警处理中，暂不可用') : (rec > 0 ? '✓ 被折腾记录剩 ' + rec + ' 步 · 清除记录' : '✗ 没有「被折腾」记录'),
+      ok: okSoothe });
+
+    res.push({ key: 'calm', title: '口头劝和 +3',
+      sub: busy ? (jailed ? '关押中不可行动' : '报警处理中，暂不可用') : '✓ 随时可用 · 不动任何资源', ok: !busy });
+
+    return res;
+  }
+
+  function renderChase() {
+    var card = $('#chaseCard'), tag = $('#chaseTag'), body = $('#chaseBody');
+    var active = !!(S.alarm || S.jail > 0);
+    card.classList.toggle('active', active);
+    if (S.jail > 0) {
+      tag.textContent = 'S6 关押中';
+      body.innerHTML = '<div class="steps"><span class="on">S1 报警</span><span class="on">S2 接收</span><span class="on">S3 同意</span><span class="on">S4 出动</span><span class="on">S5 锁定</span><span class="hot">S6 抓捕</span><span>S7 飞走</span><span>S8 脱警</span><span>S9 冷却</span></div>' +
+        '<p><b>抓捕成功：</b>贴脸 D ≤ 0.5 格（60px）→ 关进警署，<b>剩 ' + S.jail + ' 步</b>（剩 ≤2 步时翻窗逃狱）。抓捕冷却剩 ' + S.arrestCd + ' 步。</p>' +
+        '<p>全自动：继续步进，关押 4 步、<b>剩 ≤2 步</b>时会踩喷气背包翻窗逃狱。</p>';
+      return;
+    }
+    if (!S.alarm) {
+      tag.textContent = S.lastChase ? ('上一轮：' + S.lastChase.t) : '待机';
+      var last = S.lastChase ? '<p>上一轮结果：<b>' + esc(S.lastChase.t) + '</b> —— ' + esc(S.lastChase.r) + '。</p>' : '';
+      body.innerHTML = '<div class="steps"><span>S1 报警</span><span>S2 接收</span><span>S3 同意</span><span>S4 出动</span><span>S5 锁定</span><span>S6 抓捕</span><span>S7 飞走</span><span>S8 脱警</span><span>S9 冷却</span></div>' + last +
+        '<p>' + (S.arrestCd > 0 ? '当前<b>抓捕冷却剩 ' + S.arrestCd + ' 步</b>：期间居民再报警也不受理（防连环报警）。' : '当前没有报警。<b>好感 0–20</b> 的居民在 <b>1 格内被整蛊</b>时会 🚨 报警。') + '</p>';
+      return;
+    }
+    var res = BY[S.alarm.rid];
+    if (S.alarm.phase === 'S1') {
+      tag.textContent = 'S1 已报警';
+      body.innerHTML = '<div class="steps"><span class="hot">S1 报警</span><span>S2 接收</span><span>S3 同意</span><span>S4 出动</span><span>S5 锁定</span><span>S6 抓捕</span><span>S7 飞走</span><span>S8 脱警</span><span>S9 冷却</span></div>' +
+        '<p><b>' + esc(res.name) + '</b> 在 ' + esc(fullTime(S.alarm.step)) + ' 报了警（好感 ' + res.aff + '）。执法者会在 <b>1 步内</b>接收并同意 ——</p>' +
+        '<div class="bst wide"><b>下一步自动：执法者接单、出动并锁定</b><span>载具 195 px/s → 2 格（240px）检索范围 → 锁定 263.25 px/s</span><em class="catch">S2→S5</em></div>';
+      return;
+    }
+    // S5
+    tag.textContent = 'S5 锁定 · 待脱身';
+    var html = '<div class="steps"><span class="on">S1 报警</span><span class="on">S2 接收</span><span class="on">S3 同意</span><span class="on">S4 出动</span><span class="hot">S5 锁定</span><span>S6 抓捕</span><span>S7 飞走</span><span>S8 脱警</span><span>S9 冷却</span></div>' +
+      '<p>执法者已锁定：D = 1.5 格（180px）＞ 贴脸 0.5 格（60px）；<b>下一步自动随机抽 1 种脱身方式</b>（不额外消耗步数，步内 60 秒结算）：</p><div class="bmodes">';
+    MODES.forEach(function (m) {
+      var dis = (m.k !== 'normal' && S.burstCd > 0);
+      html += '<div class="bst' + (dis ? ' dim' : '') + '"><b>' + m.n + '</b><span>' + (dis ? '✗ 爆发冷却中 · 剩 ' + S.burstCd + ' 步，本轮只能常规移动' : m.s) + '</span><em class="' + m.cls + '">' + m.r + '</em></div>';
+    });
+    html += '</div>';
+    body.innerHTML = html;
+  }
+
+  function renderKV() {
+    var items = [
+      { k: '本周热气球飞行' + (S.flyCd > 0 ? ' · 冷却 ' + S.flyCd + ' 步' : ' · 就绪'), v: S.flyUsed + ' / ' + FLY_WEEK_MAX, on: S.flyCd > 0 || S.flyUsed >= FLY_WEEK_MAX },
+      { k: '今日撒糖', v: S.counts.candy + ' / 3', on: S.counts.candy >= 3 },
+      { k: '今日礼包', v: S.counts.gift + ' / 2', on: S.counts.gift >= 2 },
+      { k: '今日圣诞树', v: S.counts.xmas + ' / 1', on: S.counts.xmas >= 1 },
+      { k: '同屏礼包 / 树', v: S.giftsOnMap + '/8 · ' + S.trees + '/5', on: false },
+      { k: '爆发冷却（步）', v: S.burstCd > 0 ? String(S.burstCd) : '就绪', on: S.burstCd > 0 },
+      { k: '抓捕冷却（步）', v: S.arrestCd > 0 ? String(S.arrestCd) : '就绪', on: S.arrestCd > 0 }
+    ];
+    $('#kv').innerHTML = items.map(function (i) {
+      return '<div class="' + (i.on ? 'on' : '') + '"><b>' + i.v + '</b>' + i.k + '</div>';
+    }).join('');
+  }
+
+  /* ================= 基础变更 ================= */
+  function addAff(id, delta) {
+    var r = BY[id];
+    var before = r.aff;
+    var after = clamp(Math.round(before + delta), 0, 100);
+    var wasHostile = before <= 20;
+    r.aff = after;
+    if (!wasHostile && after <= 20) S.stagnate[id] = 2;
+    return { before: before, after: after, d: after - before, crossed: (!wasHostile && after <= 20) };
+  }
+  function sayPair(res, mText, rText, monsterFirst) {
+    if (monsterFirst) { say('monster', mText); say(res.id, rText, 3900); }
+    else { say(res.id, rText); say('monster', mText, 3900); }
+  }
+  function tierText(a) { return tierOf(a).n; }
+
+  /* ================= 报警 ================= */
+  function raiseAlarm(res) {
+    var spAl = spotOf(res);
+    FXX.alarm(spAl.x, spAl.y - 26);
+    say(res.id, res.sAlarm, 3600);
+    if (S.arrestCd > 0) {
+      log({ kind: 'alarm', tag: '🚨 报警 · 未受理', who: res.name,
+        cond: '好感 ' + res.aff + '（0–20 敌视档）✓ · 1 格内被整蛊 ✓ · <b>抓捕冷却剩 ' + S.arrestCd + ' 步</b> ✗',
+        act: '居民发了 🚨 气泡，但警署处于本轮抓捕冷却，防连环报警',
+        say: esc(res.name) + '：「' + esc(res.sAlarm) + '」 值班台：「冷却中，先记着。」',
+        res: '报警不受理；不产生 S1 状态；居民仍留在敌视档（岗位停滞）' });
+      return;
+    }
+    S.alarm = { rid: res.id, step: S.step, phase: 'S1' };
+    log({ kind: 'alarm', tag: 'S1 居民报警', who: res.name,
+      cond: '好感 ' + res.aff + '（≤20 敌视档）✓ · 在 1 格内被整蛊 ✓ · 不在抓捕冷却 ✓',
+      act: '居民只发 🚨 气泡——不动手、不结伙、不改任何资源',
+      say: esc(res.name) + '：「' + esc(res.sAlarm) + '」',
+      res: 'S1 已报警：写 reporter_id = ' + esc(res.id) + ' / 好感 = ' + res.aff + ' / alarm_step = ' + S.step + '；执法者将在 1 步内接收' });
+  }
+
+  function dispatchOfficer() {
+    var res = BY[S.alarm.rid];
+    S.alarm.phase = 'S5';
+    S.alarm.lockStep = S.step;
+    officerChase(res);
+    FXX.chaseLine(S.officer.x, S.officer.y - 28, S.monster.x, S.monster.y - 8);
+    say('officer', BY.officer.sChaseM, 3600);
+    log({ kind: 'chase', tag: 'S2–S5 接单 · 出动 · 锁定', who: res.officer ? '值班台（执法者本人报警）' : '执法者 → ' + res.name,
+      cond: '报警于 ' + esc(fullTime(S.alarm.step)) + '；本步 = 报警后第 1 步内 ✓；抓捕冷却就绪 ✓',
+      act: '读取编号 TM-001 → 同意行动 → 从警署乘巡逻载具（195 px/s = 150×1.3）携警械出发，提前量拦截（取前方 1 格）',
+      say: '执法者：「' + esc(BY.officer.sChaseM) + '」',
+      res: 'S2 接收 → S3 同意 → S4 出动 → 进入 2 格（240px）检索范围，<b>S5 锁定</b>（bit6 LOCKED）；冲刺 263.25 px/s（195×1.35）；下一步判定追逐' });
+  }
+
+  function resolveChase(mode, isAuto) {
+    if (!(S.alarm && S.alarm.phase === 'S5')) return;
+    if (mode !== 'normal' && S.burstCd > 0) return;
+    var res = BY[S.alarm.rid];
+    var m = null;
+    for (var i = 0; i < MODES.length; i++) if (MODES[i].k === mode) m = MODES[i];
+    if (mode !== 'normal') S.burstCd = 3;
+
+    if (m.cls === 'esc') {
+      playAnim(mode === 'spiral' ? 'halloween_skate' : 'jetpack', 1500);
+      var gap = mode === 'spiral' ? '+347.4' : '+536.3';
+      var rel = mode === 'spiral' ? '+144.75' : '+178.75';
+      say('monster', '追不上——我先走一步！', 3600);
+      say('officer', '……又飞走了。', 3900);
+      log({ kind: 'chase', tag: 'S7 脱锁飞走', who: res.name + ' 的报警',
+        cond: 'S5 锁定：D = 1.5 格 ＞ 贴脸 60px（未贴脸）✓ · 爆发冷却就绪 ✓' + (isAuto ? ' · 自动推演随机选中' : ''),
+        act: '选择<b>' + BURST_NAME[mode] + '</b>：' + m.s,
+        say: '捣蛋鬼：「追不上——我先走一步！」 执法者：「……又飞走了。」',
+        res: '爆发窗口拉开 ' + gap + 'px ＞ 180px 脱锁阈值 → <b>强制起飞脱离 2 格检索范围</b>，不计抓捕；进入 18 步抓捕冷却、3 步爆发冷却；执法者返回警署' });
+      S.lastChase = { t: 'S7 脱锁飞走（' + BURST_NAME[mode] + '）', r: res.name + ' 的报警没抓到它，进入 18 步冷却' };
+      S.alarm = null; S.arrestCd = 18; officerHome(); nextFocus();
+      FXX.jetBurst(S.monster.x, S.monster.y + 8);
+      finishChaseReset(res);
+      render();
+      return;
+    }
+
+    // 抓捕
+    var condText, actText, resText;
+    if (mode === 'normal') {
+      condText = S.burstCd > 0 ? 'S5 锁定：D = 1.5 格；<b>爆发冷却中（剩 ' + S.burstCd + ' 步）</b> → 只能用常规移动' : 'S5 锁定：D = 1.5 格；放弃爆发，用常规移动 170 px/s';
+      actText = '常规移动 170 px/s 沿路网逃；执法者 263.25 px/s 锁定冲刺';
+      resText = '步内相对速度 −93.25 px/s，约 2 秒追到 60px 内 → <b>S6 抓捕成功</b>；关押 4 步（剩 ≤2 步翻窗逃狱）；抓捕冷却 18 步';
+    } else if (mode === 'takeoff') {
+      condText = 'S5 锁定：D = 1.5 格（未贴脸）✓ · 爆发冷却就绪 ✓';
+      actText = '选择<b>热气球飞行 ×1.35 · 3 秒</b>：229.5 px/s（＜ 锁定 263.25），升空 96px（＝飞行载具）';
+      resText = '爆发内相对 −33.75 px/s × 3 秒 = 反被拉近 101px → 继续追近 → <b>S6 抓捕成功</b>；关押 4 步、抓捕冷却 18 步、爆发冷却 3 步';
+    } else {
+      condText = 'S5 锁定：D = 1.5 格（未贴脸）✓ · 爆发冷却就绪 ✓';
+      actText = '选择<b>喷气背包 ×1.55 · 4 秒</b>：263.5 px/s（≈ 锁定 263.25），表现层抬升 112px';
+      resText = '爆发内相对 +0.25 px/s × 4 秒 = 仅拉开 1px → 步内被追近 → <b>S6 抓捕成功</b>；关押 4 步、抓捕冷却 18 步、爆发冷却 3 步';
+    }
+    playAnim(mode === 'takeoff' ? 'balloon' : (mode === 'jet' ? 'jetpack' : 'skate_party'), 1600);
+    say('officer', '贴脸了，跟我回警署。', 3600);
+    say('monster', '轻点轻点，我这身毛不好洗。', 3900);
+    log({ kind: 'chase', tag: 'S6 抓捕成功', who: '执法者 → ' + res.name + ' 的报警',
+      cond: condText,
+      act: actText,
+      say: '执法者：「贴脸了，跟我回警署。」 捣蛋鬼：「轻点轻点，我这身毛不好洗。」',
+      res: resText });
+    S.lastChase = { t: 'S6 抓捕成功（' + m.n.split(' ·')[0] + '）', r: '关押 4 步，剩 ≤2 步逃狱；抓捕冷却 18 步' };
+    S.alarm = null; S.arrestCd = 18; S.jail = 4;
+    monsterToJail(); officerHome(); nextFocus();
+    FXX.jetBurst(JAIL.x, JAIL.y + 16);
+    FXX.dust(JAIL.x, JAIL.y + 22, true);
+    render();
+  }
+  function finishChaseReset() { /* 预留：追逐结束后的清理钩子 */ }
+
+  function escapeJail() {
+    S.jail = 0;
+    monsterFree();
+    playAnim('jetpack', 1300);
+    say('monster', '关押不算搬家，反正我也没有家。', 4200);
+    log({ kind: 'chase', tag: '逃狱 · 恢复自由', who: '捣蛋鬼',
+      cond: '关押中 · 剩 ≤2 步 ✓',
+      act: '换一副身体，踩上喷气背包，从警署侧窗翻出去',
+      say: '捣蛋鬼：「关押不算搬家，反正我也没有家。」',
+      res: '恢复自由；抓捕冷却还剩 ' + S.arrestCd + ' 步（防连环报警）；可继续在镇上整蛊' });
+    S.lastChase = { t: '关押 2 步后逃狱', r: '已恢复自由，抓捕冷却剩 ' + S.arrestCd + ' 步' };
+    FXX.jetBurst(JAIL.x, JAIL.y + 14);
+  }
+
+  function nextFocus() {
+    S.focus = (S.focus + 1) % RESIDENTS.length;
+  }
+
+  /* ================= 行动 ================= */
+  function beginAct() {
+    if (S.jail > 0 || S.alarm) return false;
+    tick();
+    if (S.jail > 0 || S.alarm) return false;
+    return true;
+  }
+
+  function doMove(res) {
+    if (!beginAct()) return;
+    var wasNear = isNear(res);
+    var fromSpot = S.monster.spot || 'gate';
+    var spot = spotOf(res);
+    var plan = moveMonsterTo(res);
+    var fly = plan.fly;
+    var d = addAff(res.id, -5);
+    sayPair(res, '借过借过，顺手。', res.sPass);
+    var fromName = fromSpot === 'gate' ? '镇口' : (SPOTS[fromSpot] ? SPOTS[fromSpot].name : '路口');
+    var roadTxt = WALK.roads.join(' → ') || '路网';
+    var modeTxt = fly ? '热气球飞行 ×' + FLY_MUL + '（' + FLY_SPEED + ' px/s，直飞越屋顶 / 河面；本周 ' + S.flyUsed + '/' + FLY_WEEK_MAX + ' 次，冷却 ' + S.flyCd + ' 步）'
+      : '普通行走，沿路网 ' + roadTxt + ' 走过去' + (plan.flyBlocked ? '（' + flyBlockReason() + '）' : '');
+    log({ kind: 'mood', tag: '路过扰动', who: res.name,
+      cond: (wasNear ? '原地绕一圈再回到 ' + esc(spot.name) + '（仍在移动）' : esc(fromName) + ' → ' + esc(spot.name) + '（步行路网 ' + Math.round(plan.len) + 'px' + (plan.wantFly ? ' ＞ ' + FLY_MIN + ' → ' + (fly ? '热气球飞行' : '飞行不可用（' + flyBlockReason() + '）→ 仍沿路网') : ' ≤ ' + FLY_MIN + ' → 普通行走') + '）') + '；与居民同一停留点 ✓',
+      act: modeTxt + '；路过时顺手掀了一下门帘 / 蹭了一下摊位',
+      say: esc(res.name) + '：「' + esc(res.sPass) + '」 捣蛋鬼：「借过借过，顺手。」',
+      res: '好感 ' + d.before + ' → ' + d.after + '（−5）；行进方式 <b>' + (fly ? '热气球飞行' : '普通行走') + '</b>（' + esc(fly ? '直飞 ' + spot.name : roadTxt) + '）；<b>不记「被折腾」、不触发报警</b>；当前「' + tierText(d.after) + '」档' });
+    render();
+  }
+
+  function doTrick(res) {
+    if (S.jail > 0 || S.alarm) return;
+    if (!isNear(res)) return;
+    if ((S.trickCd[res.id] || 0) > 0) return;
+    if (!beginAct()) return;
+    var before = res.aff;
+    res.aff = clamp(before - 24, 0, 100);
+    if (before > 20 && res.aff <= 20) S.stagnate[res.id] = 2;
+    S.trickCd[res.id] = 24;
+    S.record[res.id] = 10;
+    var after = res.aff;
+    playAnim('donut', 1700);
+    sayPair(res, res.sM, res.sR, true);
+    var spFx = spotOf(res);
+    FXX.comicHit(spFx.x, spFx.y - 14);
+    var extra = '';
+    if (after <= 20) extra = '；进入<b>敌视档</b>（0–20）→ 岗位停滞 2 步（💤）';
+    else if (after <= 40) extra = '；进入<b>冷淡档</b>（21–40）：记投诉、拒绝派对';
+    if (before > 20 && after <= 20) extra += '；下次在 1 格内再被整蛊即 🚨 报警';
+    var realD = after - before;
+    log({ kind: 'mood', tag: '专属恶作剧', who: res.slot + ' ' + res.name,
+      cond: '距离 ≤1 格 ✓ · 专属恶作剧冷却就绪 ✓（用后冷却 24 步）',
+      act: esc(res.trick),
+      say: '捣蛋鬼：「' + esc(res.sM) + '」 ' + esc(res.name) + '：「' + esc(res.sR) + '」',
+      res: '好感 ' + before + ' → ' + after + '（−24' + (realD !== -24 ? '，下限 0 实扣 ' + realD : '') + '）；「' + tierText(after) + '」档' + extra + '；被折腾记录 10 步、冷却 24 步' });
+    render();
+    if (before <= 20) raiseAlarm(res);
+    render();
+  }
+
+  function doParty(res) {
+    if (S.jail > 0 || S.alarm) return;
+    if (!isNear(res)) return;
+    if (!beginAct()) return;
+    var before = res.aff, resText, rSay;
+    playAnim('balloon', 1900);
+    FXX.party(S.monster.x, S.monster.y - 22);
+    if (before >= 60) {
+      res.aff = clamp(before + 3, 0, 100);
+      rSay = res.sPartyY;
+      sayPair(res, '派对开始，账单算风里。', rSay, true);
+      log({ kind: 'mood', tag: '入侵开派对 · 接受', who: res.name,
+        cond: '1 格内 ✓ · 房主好感 ' + before + ' ≥ 60（友好 / 亲近档）✓',
+        act: '随机闯进对方家/店开派对，架起彩带礼炮（纯情绪，不扣资源）',
+        say: esc(res.name) + '：「' + esc(rSay) + '」 捣蛋鬼：「派对开始，账单算风里。」',
+        res: '好感 ' + before + ' → ' + res.aff + '（+3）；派对开成；不改公共库存' });
+    } else if (before >= 21) {
+      res.aff = clamp(before - 4, 0, 100);
+      S.record[res.id] = 10;
+      if (res.aff <= 20) S.stagnate[res.id] = 2;
+      rSay = res.sPartyN;
+      sayPair(res, '行吧，那我在门口放礼炮。', rSay, true);
+      log({ kind: 'mood', tag: '入侵开派对 · 打扰', who: res.name,
+        cond: '1 格内 ✓ · 房主好感 ' + before + ' 落在 21–59（中立 / 冷淡档）',
+        act: '随机闯进对方家/店开派对，彩带喷了一屋子',
+        say: esc(res.name) + '：「' + esc(rSay) + '」 捣蛋鬼：「行吧，那我在门口放礼炮。」',
+        res: '好感 ' + before + ' → ' + res.aff + '（−4）；记为「被折腾」10 步；「' + tierText(res.aff) + '」档' + (res.aff <= 20 ? '；已进敌视档，下次被整蛊即报警' : '') });
+    } else {
+      rSay = res.sPartyH;
+      sayPair(res, '别这么凶，我只是来暖场的。', rSay, true);
+      log({ kind: 'mood', tag: '入侵开派对 · 撞枪口', who: res.name,
+        cond: '1 格内 ✓ · 房主好感 ' + before + ' 已在 0–20（敌视档）',
+        act: '随机闯进对方家/店开派对 —— 直接被当成恶作剧',
+        say: esc(res.name) + '：「' + esc(rSay) + '」 捣蛋鬼：「别这么凶，我只是来暖场的。」',
+        res: '不额外扣好感（下限 0）；≤20 视为被整蛊 → <b>触发报警判定</b>' });
+      render();
+      raiseAlarm(res);
+      render();
+      return;
+    }
+    render();
+  }
+
+  function doCandy(res) {
+    if (S.jail > 0 || S.alarm) return;
+    if (!isNear(res)) return;
+    if (S.counts.candy >= 3) return;
+    if (!beginAct()) return;
+    S.counts.candy++;
+    var targets = RES.filter(function (r) { return !r.officer && r.spot === S.monster.spot; });
+    var parts = [], names = [];
+    targets.forEach(function (t) {
+      if (t === BY.officer) return;
+      var before = t.aff;
+      t.aff = clamp(before + 1, 0, 100);
+      parts.push(t.name + ' ' + before + '→' + t.aff);
+      names.push(t.id);
+    });
+    playAnim('trick_or_treat', 1700);
+    say(res.id, res.sCandy, 3800);
+    say('monster', '见者有份，甜不甜另说。', 3900);
+    candyShower(S.monster.x, S.monster.y - 26, 22);
+    log({ kind: 'item', tag: '撒糖', who: res.name,
+      cond: '1 格内有居民 ✓ · 今日撒糖 ' + S.counts.candy + '/3 ✓（用后 ≤3 次/日）',
+      act: '抖开糖袋——糖袋爆点（双层扩散环 + 12 条放射星线 + 彩纸碎片），22 颗糖果向四周抛撒落地（停留约 6 秒后淡出）',
+      say: esc(res.name) + '：「' + esc(res.sCandy) + '」 捣蛋鬼：「见者有份，甜不甜另说。」',
+      res: (parts.length ? '范围内 ' + parts.length + ' 名居民各 好感 +1：' + parts.join('、') : '范围内无人拾取') + '（拾取口径 P19）；今日撒糖 ' + S.counts.candy + '/3' });
+    render();
+  }
+
+  function doGift(res) {
+    if (S.jail > 0 || S.alarm) return;
+    if (!isNear(res)) return;
+    if (S.counts.gift >= 2) return;
+    if (!beginAct()) return;
+    S.counts.gift++;
+    S.giftsOnMap = Math.min(8, S.giftsOnMap + 1);
+    var before = res.aff;
+    var empty = rnd() < (1 / 6);
+    playAnim('unicycle', 1800);
+    var spGift = spotOf(res);
+    FXX.gift(spGift.x, spGift.y - 8);
+    if (empty) {
+      res.aff = clamp(before - 3, 0, 100);
+      if (before > 20 && res.aff <= 20) S.stagnate[res.id] = 2;
+      sayPair(res, '惊喜嘛，重在参与。', res.sEmpty, true);
+      log({ kind: 'item', tag: '礼包空投 · 空盒', who: res.name,
+        cond: '1 格内有居民 ✓ · 今日礼包 ' + S.counts.gift + '/2 ✓ · 掷骰 1/6 命中空盒',
+        act: '空投 1 个彩带礼盒（落地 32 秒），开出来是空的',
+        say: esc(res.name) + '：「' + esc(res.sEmpty) + '」 捣蛋鬼：「惊喜嘛，重在参与。」',
+        res: '好感 ' + before + ' → ' + res.aff + '（−3）；今日礼包 ' + S.counts.gift + '/2；同屏礼包 ' + S.giftsOnMap + '/8' });
+    } else {
+      res.aff = clamp(before + 2, 0, 100);
+      sayPair(res, '接好，别说我没送过礼。', res.sGift, true);
+      log({ kind: 'item', tag: '礼包空投', who: res.name,
+        cond: '1 格内有居民 ✓ · 今日礼包 ' + S.counts.gift + '/2 ✓ · 同屏 ' + (S.giftsOnMap - 1) + '/8 ✓',
+        act: '空投 1 个彩带礼盒（落地 32 秒，开盒 10 颗糖 + 6 种惊喜各 1/6）',
+        say: esc(res.name) + '：「' + esc(res.sGift) + '」 捣蛋鬼：「接好，别说我没送过礼。」',
+        res: '好感 ' + before + ' → ' + res.aff + '（+2）；今日礼包 ' + S.counts.gift + '/2；同屏礼包 ' + S.giftsOnMap + '/8' });
+    }
+    render();
+  }
+
+  function doXmas(res) {
+    if (S.jail > 0 || S.alarm) return;
+    if (!isNear(res)) return;
+    if (S.counts.xmas >= 1) return;
+    if (!beginAct()) return;
+    S.counts.xmas++;
+    var targets = RES.filter(function (r) { return r.spot === S.monster.spot && !r.officer; });
+    var parts = [];
+    targets.forEach(function (t) {
+      var before = t.aff;
+      t.aff = clamp(before + 1, 0, 100);
+      parts.push(t.name + ' ' + before + '→' + t.aff);
+    });
+    var spTree = spotOf(res);
+    var trp = spTree.tr || [spTree.x, spTree.y - 16];
+    addTree(trp[0], trp[1]);
+    FXX.xmas(trp[0], trp[1]);
+    playAnim('halloween_skate', 1900);
+    say(res.id, res.sXmas, 3800);
+    say('monster', '临时装置，五天后自己消失。', 3900);
+    log({ kind: 'item', tag: '安放圣诞树', who: res.name,
+      cond: '1 格内有居民 ✓ · 今日圣诞树 0/1 ✓ · 同屏 ' + Math.min(5, S.trees + 1) + '/5 ✓',
+      act: '放一棵带彩灯和礼物盒的圣诞树（存 5 日，可一键收起；临时装饰，不写入资源目录）',
+      say: esc(res.name) + '：「' + esc(res.sXmas) + '」 捣蛋鬼：「临时装置，五天后自己消失。」',
+      res: (parts.length ? parts.join('、') + '（各 +1）' : '无人拾取') + '；今日圣诞树 1/1' });
+    S.trees = Math.min(5, S.trees + 1);
+    render();
+  }
+
+  function doSoothe(res) {
+    if (S.jail > 0 || S.alarm) return;
+    if ((S.record[res.id] || 0) <= 0) return;
+    tick();
+    if (S.jail > 0 || S.alarm) { render(); return; }
+    var rec = S.record[res.id] || 0;
+    if (rec <= 0) { render(); return; }
+    var before = res.aff;
+    res.aff = clamp(before + 8, 0, 100);
+    S.record[res.id] = 0;
+    var spSo = spotOf(res);
+    FXX.hearts(spSo.x, spSo.y - 20);
+    say(res.id, res.sSoothe, 3800);
+    log({ kind: 'good', tag: '帮它收拾（玩家化解）', who: res.name,
+      cond: '该居民有「被折腾」记录 ✓（剩 ' + rec + ' 步）',
+      act: '玩家 / 邻居替它把残局收拾好（该事件的专属解法）',
+      say: esc(res.name) + '：「' + esc(res.sSoothe) + '」',
+      res: '好感 ' + before + ' → ' + res.aff + '（+8）；清除被折腾记录；不返恶作剧冷却、不改公共库存' });
+    render();
+  }
+
+  function doCalm(res) {
+    if (S.jail > 0 || S.alarm) return;
+    tick();
+    if (S.jail > 0 || S.alarm) { render(); return; }
+    var before = res.aff;
+    res.aff = clamp(before + 3, 0, 100);
+    var spCa = spotOf(res);
+    FXX.calm(spCa.x, spCa.y - 18);
+    say(res.id, res.sCalm, 3800);
+    log({ kind: 'good', tag: '口头劝和（玩家化解）', who: res.name,
+      cond: '随时可用 ✓（不动任何社区资源）',
+      act: '有人上前劝了两句，把两只手一摊讲道理',
+      say: esc(res.name) + '：「' + esc(res.sCalm) + '」',
+      res: '好感 ' + before + ' → ' + res.aff + '（+3）' });
+    render();
+  }
+
+  function runAction(key) {
+    var res = BY[S.targetId];
+    if (key === 'move') doMove(res);
+    else if (key === 'trick') doTrick(res);
+    else if (key === 'party') doParty(res);
+    else if (key === 'candy') doCandy(res);
+    else if (key === 'gift') doGift(res);
+    else if (key === 'xmas') doXmas(res);
+    else if (key === 'soothe') doSoothe(res);
+    else if (key === 'calm') doCalm(res);
+  }
+
+  function selectRes(id) {
+    if (!BY[id]) return;
+    S.targetId = id;
+    if (!BY[id].officer) {
+      var idx = RESIDENTS.indexOf(BY[id]);
+      if (idx >= 0 && S.auto) S.focus = idx;
+    }
+    render();
+  }
+
+  /* ================= 时间推进 ================= */
+  function tick() {
+    var seq0 = S.seq;
+    S.step++;
+    // 1. 自然回升
+    var recovered = 0;
+    RES.forEach(function (r) { if (r.aff < 60) { r.aff++; recovered++; } });
+    // 2. 冷却 / 记录 / 停滞 / 跨日
+    RES.forEach(function (r) {
+      if (S.trickCd[r.id] > 0) S.trickCd[r.id]--;
+      if (S.record[r.id] > 0) S.record[r.id]--;
+      if (S.stagnate[r.id] > 0) S.stagnate[r.id]--;
+    });
+    if (S.burstCd > 0) S.burstCd--;
+    if (S.arrestCd > 0) S.arrestCd--;
+    if (S.flyCd > 0) S.flyCd--;
+    if (hourOf(S.step) === 0) {
+      S.counts = { candy: 0, gift: 0, xmas: 0 }; S.giftsOnMap = 0;
+      S.day = (S.day || 0) + 1;
+      if (S.day % 7 === 0) {
+        S.flyUsed = 0;
+        miniLog('新的一周（周一 00:00）：热气球飞行额度清零（0/' + FLY_WEEK_MAX + '），冷却剩 ' + S.flyCd + ' 步');
+      }
+      miniLog('新的一天（00:00）：今日撒糖 / 礼包 / 圣诞树次数与同屏礼包清零' + (S.flyUsed < FLY_WEEK_MAX && S.flyCd <= 0 ? '；热气球飞行就绪（本周 ' + S.flyUsed + '/' + FLY_WEEK_MAX + '）' : S.flyUsed >= FLY_WEEK_MAX ? '；本周热气球已飞完（' + S.flyUsed + '/' + FLY_WEEK_MAX + '）' : '；热气球冷却剩 ' + S.flyCd + ' 步'));
+    }
+    // 3. 关押与逃狱
+    if (S.jail > 0) {
+      S.jail--;
+      if (S.jail <= 2) escapeJail();
+    }
+    // 4. 报警流程
+    if (S.alarm) {
+      if (S.alarm.phase === 'S1' && S.step >= S.alarm.step + 1) {
+        dispatchOfficer();
+      } else if (S.alarm.phase === 'S5') {
+        var mode = S.burstCd > 0 ? 'normal' : MODES[Math.floor(rnd() * MODES.length)].k;
+        resolveChase(mode, true);
+      }
+    }
+    roamTick();
+    if (S.seq === seq0) {
+      miniLog('过 1 小时：' + (recovered ? recovered + ' 名居民自然回升 +1（封顶 60）；' : '') + '冷却 / 记录 / 停滞计数 −1');
+    }
+    render();
+  }
+
+  function stepOnly() { tick(); }
+
+  /* ================= 自动推演 ================= */
+  function autoDecide() {
+    if (!S.auto) return;
+    if (S.jail > 0) { stepOnly(); return; }
+    if (S.alarm) {
+      if (S.alarm.phase === 'S5') {
+        var mode = S.burstCd > 0 ? 'normal' : MODES[Math.floor(rnd() * MODES.length)].k;
+        resolveChase(mode, true);
+      } else {
+        stepOnly();
+      }
+      return;
+    }
+    var res = RESIDENTS[S.focus % RESIDENTS.length];
+    if (res.aff <= 20 && S.arrestCd > 0) {
+      var idx = -1;
+      for (var k = 1; k <= RESIDENTS.length; k++) {
+        var j = (S.focus + k) % RESIDENTS.length;
+        if (RESIDENTS[j].aff > 20) { idx = j; break; }
+      }
+      if (idx < 0) { stepOnly(); return; }
+      S.focus = idx; res = RESIDENTS[idx];
+    }
+    var near = isNear(res);
+    var cd = S.trickCd[res.id] || 0;
+    if (S.targetId !== res.id) { S.targetId = res.id; }
+    if (res.aff <= 20) {
+      if (near) { if (cd === 0) doTrick(res); else doParty(res); }
+      else doMove(res);
+    } else if (near && cd === 0) {
+      doTrick(res);
+    } else {
+      doMove(res);
+    }
+  }
+
+  function setAuto(on) {
+    S.auto = on;
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    if (on) autoTimer = setInterval(function () { if (S.auto) autoDecide(); }, 2300);
+  }
+
+  /* ================= 重置 ================= */
+  function reset() {
+    setAuto(false);
+    S.step = 0; S.targetId = 'grocer'; S.focus = 0;
+    RES.forEach(function (r) { r.aff = 60; });
+    S.aff = {}; S.trickCd = {}; S.record = {}; S.stagnate = {};
+    S.counts = { candy: 0, gift: 0, xmas: 0 }; S.giftsOnMap = 0; S.trees = 0;
+    S.flyUsed = 0; S.flyCd = 0; S.day = 0;
+    S.jail = 0; S.burstCd = 0; S.arrestCd = 0; S.alarm = null; S.lastChase = null;
+    S.monster.node = null; S.monster.spot = 'gate'; S.monster.x = 440; S.monster.y = 138;
+    S.logCount = 0; S.seq = 0;
+    ANIM.ovKey = null; ANIM.ovUntil = 0; ANIM.cur = ''; ANIM.frame = 0; ANIM.last = 0;
+    WALK.face = 1;
+    MT.classList.remove('jailed');
+    RES.forEach(function (r, i) {
+      r.spot = homeOf(r);
+      r.dwell = 1 + (i % 3);
+      r.walk = null;
+      if (r.el) r.el.classList.remove('walking', 'away');
+    });
+    RESIDENTS.forEach(placeResident);
+    syncMonsterVisual(440, 138);
+    officerHome();
+    $('#log').innerHTML = '';
+    clearCandyFX();
+    FXX.resetFx();
+    layer.querySelectorAll('.tree').forEach(function (t) { t.remove(); });
+    RES.forEach(function (r) {
+      var b = document.querySelector('#tk-' + r.id + ' .bub');
+      if (b) { b.classList.remove('show'); b.classList.remove('up'); b.classList.remove('l'); b.classList.remove('r'); b.style.marginBottom = ''; }
+    });
+    var mb = MT.querySelector('.bub'); if (mb) { mb.classList.remove('show'); mb.classList.remove('l'); mb.classList.remove('r'); }
+    log({ kind: 'sys', text: '枫糖镇已载入并进入全自动演算（无需操作）：10 位镇民（9 位居民 + 执法者）+ 捣蛋鬼。每约 2.3 秒推进 1 步：镇民在各停留点间沿 8 条道路到处乱走 → 捣蛋鬼自动选「普通行走 / 热气球飞行（>430px，4 次/周、42 步冷却）」前往 → 路过扰动 → 恶作剧 → 派对 → 报警追逐 → 抓捕 / 逃狱，自动轮换下一位镇民。' });
+    render();
+  }
+
+  /* 事件绑定：全自动演算，页面不绑定任何点击 / 键盘操作 */
+
+  /* ================= 规则表：10 槽位（由 RES 数据生成） ================= */
+  (function buildSlotRows() {
+    var html = '';
+    // 按槽位编号排序展示（执法人员是 S3-01，排最前）
+    var order = RES.slice().sort(function (a, b) { return a.slot < b.slot ? -1 : 1; });
+    order.forEach(function (r) {
+      html += '<tr>' +
+        '<td class="id">' + r.slot + '<br>' + esc(r.name) + '</td>' +
+        '<td>1 格内 ✓ · 专属恶作剧冷却就绪（24 步）✓ · 未在关押 / 未被追捕</td>' +
+        '<td class="act">' + esc(r.trick) + '</td>' +
+        '<td class="q">' + esc(r.name) + '：「' + esc(r.sR) + '」<br>捣蛋鬼：「' + esc(r.sM) + '」</td>' +
+        '<td class="res">好感 −24（下限 0）；冷却 24 步、记录 10 步；≤40 记投诉、≤20 岗位停滞 2 步；若本来已 ≤20 → 触发 S1 报警</td>' +
+        '</tr>';
+    });
+    if (!RES.some(function (r) { return r.slot === 'S3-10'; })) {
+      html += '<tr class="dim"><td class="id">S3-10<br><span class="st kd">预留</span></td><td>待填（新角色）</td><td>—</td><td>—</td><td>留空给第 10 槽位，所有角色统一初始好感 60</td></tr>';
+    }
+    $('#slotRows').innerHTML = html;
+  })();
+
+  /* ================= 启动：自动开机，无需任何操作 ================= */
+  reset();
+  setAuto(true);
+
+  // 供自动化校验使用
+  window.__demo = {
+    S: S, RES: RES, tick: tick, Select: selectRes, run: runAction, step: stepOnly, reset: reset,
+    auto: autoDecide, resolve: resolveChase, ANIM: ANIM, WALK: WALK,
+    plan: autoPlan, TOWN: TOWN, JAIL: JAIL, snap: snapWalk,
+    SPOTS: SPOTS, ROADS: ROADS, roadRoute: roadRoute, roam: roamTick, FLY_MIN: FLY_MIN, isNear: isNear,
+    FLY_MUL: FLY_MUL, FLY_SPEED: FLY_SPEED, FLY_SEC: FLY_SEC, FLY_CD: FLY_CD, FLY_WEEK_MAX: FLY_WEEK_MAX, WEEK_STEPS: WEEK_STEPS,
+    canFly: canFly, flyBlockReason: flyBlockReason, pickAnim: pickAnim,
+    candyShower: candyShower, candyCount: function () { return layer.querySelectorAll('.cf').length; },
+    FXX: FXX
+  };
+})();
+</script>
+</body>
+</html>
